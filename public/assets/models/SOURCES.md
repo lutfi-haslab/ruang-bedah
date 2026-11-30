@@ -63,6 +63,19 @@ bronchial tree/lung/respiratory/pulmonary` — 0 hits each, verified
 could be labelled usefully at this scale anyway; the caption says so, and
 the 2D lab zooms into a single alveolus instead.
 
+Reuse (2026-11-30): the Anaesthesia lesson's 3D explorer
+(`AnaesthesiaModel3D.tsx`) reuses the Brain lesson's mesh (brain.glb,
+Nevit Dilmen, CC BY-SA 3.0) with anaesthesia-mapped labels (cortex where
+awareness lives, lobes falling silent, cerebellum, brainstem arousal
+switch) — no new model file. No anaesthesia STL exists on Wikimedia
+Commons (searched `filetype:stl` for "anesthesia", "anaesthesia",
+"anesthesia machine", "laryngoscope", "endotracheal", "brainstem" — 0
+hits each, verified 2026-11-30), so there is no anaesthesia-machine or
+airway-device mesh to build from; the caption says honestly that the
+thalamus, the reticular activating system and the receptors lie inside
+the brain and are not visible on this external surface, and the 2D
+monitor lab shows what happens inside instead.
+
 Like the reference images, this binary is deployed to Cloudflare Pages but
 is not part of the GitHub snapshot push (text only).
 

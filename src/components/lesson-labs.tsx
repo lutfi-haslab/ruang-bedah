@@ -5830,3 +5830,1388 @@ export function NephronLab({ bare = false }: { bare?: boolean }) {
     />
   )
 }
+
+/* ================= The operating room & sterile technique ================= */
+
+type OrZoneId = 'field' | 'team' | 'circulating' | 'anaesthesia' | 'traffic' | 'airflow'
+
+const OR_ZONES: Record<
+  OrZoneId,
+  { name: string; kind: string; sterile: boolean; blurb: string; rule: string; dot: { x: number; y: number } }
+> = {
+  field: {
+    name: 'The sterile field',
+    kind: 'Sterile · the draped patient',
+    sterile: true,
+    blurb:
+      'Everything inside the green dashed line is sterile: the draped patient, the Mayo stand, and the instruments on it. Only sterile items may touch it — a gloved hand, a sterile instrument, a sterile drape. One unsterile touch and the field is broken, not bent.',
+    rule: 'If it is not sterile, it does not cross the line — not even for a second.',
+    dot: { x: 500, y: 315 },
+  },
+  team: {
+    name: 'The scrubbed team',
+    kind: 'Sterile · surgeon, assistant, scrub nurse',
+    sterile: true,
+    blurb:
+      'The surgeon, the assistant, and the scrub nurse have scrubbed, gowned, and gloved. They are sterile from the chest to the waist and from the fingertips to the elbows — and they keep their hands in front of them, above the waist, inside that box at all times.',
+    rule: 'Hands in front, above the waist, inside the sterile box — always.',
+    dot: { x: 330, y: 315 },
+  },
+  circulating: {
+    name: 'The circulating nurse',
+    kind: 'Unsterile · the runner',
+    sterile: false,
+    blurb:
+      'The circulating nurse never scrubbed in, so she never touches the field. Instead she runs the room: she opens sterile packs for the scrub nurse, fetches extra instruments, counts sponges with the scrub nurse, and documents everything. She is the sterile team’s hands in the unsterile world.',
+    rule: 'Unsterile hands open the packs; sterile hands take from them — never the reverse.',
+    dot: { x: 845, y: 520 },
+  },
+  anaesthesia: {
+    name: 'Anaesthesia',
+    kind: 'Unsterile · at the head of the table',
+    sterile: false,
+    blurb:
+      'The anaesthetist sits at the head of the table, behind a screen of drapes, guarding the airway and the patient’s physiology: breathing, blood pressure, depth of sleep, and pain relief. Their side of the drape is a separate zone — they never reach across it into the field.',
+    rule: 'The drape screen divides the room: the airway on one side, the wound on the other.',
+    dot: { x: 500, y: 120 },
+  },
+  traffic: {
+    name: 'Doors & traffic',
+    kind: 'Unsterile · every opening stirs the air',
+    sterile: false,
+    blurb:
+      'Every time the door opens, unfiltered corridor air — and the microbes riding on it — enters the room, and the pressure that keeps clean air flowing out is lost for a moment. Good theatres keep traffic to a minimum: one door, kept closed, and nobody wandering in to watch.',
+    rule: 'Fewer openings, fewer microbes: the door stays shut once the patient is draped.',
+    dot: { x: 880, y: 590 },
+  },
+  airflow: {
+    name: 'Laminar airflow',
+    kind: 'Clean air · falling over the table',
+    sterile: false,
+    blurb:
+      'Filtered air flows straight down over the operating table, washing skin cells and dust away from the wound before they can settle. Watch the dots: the cleanest air in the room is directly above the wound, which is exactly why the scrubbed team stands at the sides, never leaning over it.',
+    rule: 'Never lean over the wound — you would stand between the clean air and the patient.',
+    dot: { x: 640, y: 200 },
+  },
+}
+
+const OR_ZONE_ORDER: OrZoneId[] = ['field', 'team', 'circulating', 'anaesthesia', 'traffic', 'airflow']
+
+const SCRUB_STEPS = [
+  {
+    title: 'Scrub',
+    time: '2–5 minutes',
+    text: 'Scrub the hands and forearms with antiseptic soap, nails first, fingertips to elbows, for two to five minutes. The goal is not clean-looking hands — it is hands with as few microbes left as chemistry can manage. Rinse with the hands held up, so the water runs off the elbows, never back onto the hands.',
+  },
+  {
+    title: 'Dry',
+    time: 'Sterile towel',
+    text: 'Dry with a sterile towel, one hand at a time, and keep the hands up. The moment a hand drops below the waist it has left the sterile box — and a wet hand that touches anything unsterile is unsterile again.',
+  },
+  {
+    title: 'Gown',
+    time: 'Hands inside the sleeves',
+    text: 'The scrub nurse holds the sterile gown open; you slide your arms in without letting your hands leave the sleeves. The gown is sterile at the front, from chest to waist — the back is not, because nobody can see it to keep it clean.',
+  },
+  {
+    title: 'Gloves',
+    time: 'Closed-cuff technique',
+    text: 'Gloves go on with the closed-cuff technique: the cuff of the gown stays over the hand while the glove is pulled on, so bare skin never touches the outside of the glove. Only now, gowned and gloved, are you sterile.',
+  },
+  {
+    title: 'Enter the field',
+    time: 'Hands in front, above the waist',
+    text: 'Walk to the table with your hands clasped in front of you, above the waist, inside the sterile box. Pass others back-to-back, never face-to-face. You are sterile now — and staying sterile is a matter of geometry: hands in front, above the waist, until the operation ends.',
+  },
+]
+
+type FieldBreakId = 'mask' | 'waist' | 'back'
+
+const FIELD_BREAKS: Record<
+  FieldBreakId,
+  { name: string; severity: number; text: string }
+> = {
+  mask: {
+    name: 'Touch your mask',
+    severity: 60,
+    text: 'The mask is wet with your breath and covered in the microbes of your own mouth and nose. Touching it — even to adjust it — loads your glove with them. The glove is now unsterile, and so is everything it touches next.',
+  },
+  waist: {
+    name: 'Drop your hands below the waist',
+    severity: 45,
+    text: 'Below the waist is outside the sterile box: the gown there is unsterile, and the air below the table is the dirtiest in the room. Hands that drop there must be re-gloved — or the whole scrub repeated.',
+  },
+  back: {
+    name: 'Turn your back to the field',
+    severity: 75,
+    text: 'The back of the gown is unsterile — nobody watches it, so nobody can vouch for it. Turn your back to the table and your unsterile back faces the wound, shedding skin cells and microbes straight into the field.',
+  },
+}
+
+export function OperatingRoomLab() {
+  const [mode, setMode] = useState<'explore' | 'scrub'>('explore')
+  const [zone, setZone] = useState<OrZoneId>('field')
+  const [step, setStep] = useState(0)
+  const [playing, setPlaying] = useState(true)
+  const [fieldBreak, setFieldBreak] = useState<FieldBreakId | null>(null)
+
+  useEffect(() => {
+    if (mode !== 'scrub' || !playing || fieldBreak) return
+    const t = setInterval(() => setStep((s) => (s + 1) % SCRUB_STEPS.length), 3000)
+    return () => clearInterval(t)
+  }, [mode, playing, fieldBreak])
+
+  const z = OR_ZONES[zone]
+  const handsY = fieldBreak === 'waist' ? 528 : 402
+
+  const roomMap = (
+    <svg viewBox="0 0 1000 640" className="w-full" role="img" aria-label="Top-down map of an operating room: the sterile field around the operating table, the scrubbed team, the circulating nurse, anaesthesia at the head, and the door">
+      <rect x={16} y={16} width={968} height={608} rx={20} fill="#EDE7D8" stroke="#B9AE93" strokeWidth={3} />
+      {/* door, bottom right */}
+      <rect x={800} y={608} width={130} height={16} fill="#F7F4EE" stroke="#B9AE93" strokeWidth={3} />
+      <path d="M800 608 A 130 130 0 0 1 930 478" fill="none" stroke="#B9AE93" strokeWidth={2} strokeDasharray="6 6" />
+      {/* anaesthesia machine, top left */}
+      <rect x={60} y={52} width={150} height={90} rx={12} fill="#DCE6F2" stroke="#5F83C2" strokeWidth={2.5} />
+      <text x={135} y={88} textAnchor="middle" fontSize={15} fontWeight={700} fill="#4D6EA3">ANAESTHESIA</text>
+      <text x={135} y={112} textAnchor="middle" fontSize={13} fill="#4D6EA3">MACHINE</text>
+      {/* back table, top right */}
+      <rect x={790} y={52} width={150} height={90} rx={12} fill="#D8E4DA" stroke="#2F9E6E" strokeWidth={2.5} />
+      <text x={865} y={88} textAnchor="middle" fontSize={15} fontWeight={700} fill="#23805A">BACK TABLE</text>
+      <text x={865} y={112} textAnchor="middle" fontSize={13} fill="#23805A">spare instruments</text>
+      {/* sterile field boundary */}
+      <rect x={300} y={180} width={400} height={280} rx={24} fill="#E4EFE6" stroke="#2F9E6E" strokeWidth={3} strokeDasharray="14 9" />
+      <text x={500} y={206} textAnchor="middle" fontSize={14} fontWeight={700} fill="#23805A" letterSpacing={2}>STERILE FIELD</text>
+      {/* operating table + patient */}
+      <rect x={380} y={252} width={240} height={126} rx={16} fill="#C9D6C6" stroke="#5A6B7C" strokeWidth={3} />
+      <ellipse cx={455} cy={315} rx={26} ry={30} fill="#EFC39B" stroke="#B6544A" strokeWidth={2.5} />
+      <rect x={470} y={285} width={120} height={60} rx={14} fill="#2F9E6E" opacity={0.85} />
+      <text x={500} y={410} textAnchor="middle" fontSize={14} fontWeight={700} fill="#43536A">OPERATING TABLE</text>
+      {/* laminar airflow dots over the table */}
+      {['M 420 150 V 250', 'M 500 140 V 250', 'M 580 150 V 250'].map((p, i) => (
+        <g key={p}>
+          <path d={p} stroke="#5F83C2" strokeWidth={2} strokeDasharray="3 14" className="flow-line" fill="none" />
+          <circle r={6} fill="#5F83C2" stroke="#fff" strokeWidth={2}>
+            <animateMotion dur="2.4s" begin={`${i * 0.8}s`} repeatCount="indefinite" path={p} />
+          </circle>
+        </g>
+      ))}
+      {/* scrubbed team: surgeon left, assistant right, scrub nurse bottom */}
+      {[
+        { x: 330, y: 315, label: 'SURGEON' },
+        { x: 670, y: 315, label: 'ASSISTANT' },
+        { x: 500, y: 500, label: 'SCRUB NURSE' },
+      ].map((p) => (
+        <g key={p.label}>
+          <circle cx={p.x} cy={p.y} r={34} fill="#2F9E6E" stroke="#fff" strokeWidth={3} />
+          <circle cx={p.x} cy={p.y - 6} r={12} fill="#F6E3C5" />
+          <text x={p.x} y={p.y + 52} textAnchor="middle" fontSize={13} fontWeight={700} fill="#23805A">{p.label}</text>
+        </g>
+      ))}
+      {/* anaesthetist at the head */}
+      <g>
+        <circle cx={500} cy={120} r={30} fill="#5F83C2" stroke="#fff" strokeWidth={3} />
+        <circle cx={500} cy={114} r={11} fill="#F6E3C5" />
+        <text x={500} y={86} textAnchor="middle" fontSize={13} fontWeight={700} fill="#4D6EA3">ANAESTHETIST</text>
+      </g>
+      {/* circulating nurse near the door */}
+      <g>
+        <circle cx={845} cy={520} r={30} fill="#5F83C2" stroke="#fff" strokeWidth={3} />
+        <circle cx={845} cy={514} r={11} fill="#F6E3C5" />
+        <text x={845} y={566} textAnchor="middle" fontSize={13} fontWeight={700} fill="#4D6EA3">CIRCULATING NURSE</text>
+      </g>
+      {/* Mayo stand */}
+      <rect x={560} y={470} width={90} height={40} rx={8} fill="#D8E4DA" stroke="#2F9E6E" strokeWidth={2.5} />
+      <text x={605} y={494} textAnchor="middle" fontSize={12} fontWeight={700} fill="#23805A">MAYO STAND</text>
+      {/* clickable zone hotspots */}
+      {OR_ZONE_ORDER.map((id) => {
+        const info = OR_ZONES[id]
+        const isSel = zone === id
+        return (
+          <g key={id} onClick={() => setZone(id)} className="cursor-pointer">
+            {isSel && <circle cx={info.dot.x} cy={info.dot.y} r={16} fill="none" stroke="#0E7C86" strokeWidth={3} className="ping-ring" />}
+            <circle cx={info.dot.x} cy={info.dot.y} r={isSel ? 11 : 8} fill={isSel ? '#0E7C86' : '#16222E'} stroke="#fff" strokeWidth={2.5} />
+          </g>
+        )
+      })}
+      <text x={430} y={608} textAnchor="middle" fontSize={15} fill="#6B7684">
+        Tap a dot — green is sterile, blue is unsterile.
+      </text>
+    </svg>
+  )
+
+  const scrubFigure = (
+    <svg viewBox="0 0 1000 640" className="w-full" role="img" aria-label="A person scrubbing in: scrubbing hands, drying, gowning, gloving, then entering the sterile field">
+      <rect x={0} y={0} width={1000} height={640} rx={24} fill="#F3EDE2" />
+      {/* tap + water, steps 0–1: a side faucet over the raised hands */}
+      {step <= 1 && !fieldBreak && (
+        <g>
+          <rect x={46} y={298} width={18} height={66} rx={6} fill="#8A94A0" />
+          <path d="M60 330 H 425" stroke="#8A94A0" strokeWidth={10} strokeLinecap="round" />
+          <path d="M425 330 V 356" stroke="#8A94A0" strokeWidth={10} strokeLinecap="round" />
+          <path d="M433 356 C 440 374 450 386 458 396" stroke="#5F83C2" strokeWidth={8} strokeDasharray="12 10" className="flow-line" fill="none" />
+          {[0, 1, 2].map((i) => (
+            <circle key={i} r={7} fill="#5F83C2" opacity={0.75}>
+              <animateMotion dur="1.6s" begin={`${i * 0.5}s`} repeatCount="indefinite" path="M 448 392 C 440 360 455 330 500 300" />
+            </circle>
+          ))}
+          <text x={500} y={48} textAnchor="middle" fontSize={16} fontWeight={700} fill="#4D6EA3">
+            {step === 0 ? 'SCRUB — 2 TO 5 MINUTES' : 'DRY — HANDS HELD UP'}
+          </text>
+        </g>
+      )}
+      {/* sterile halo, step 4 */}
+      {step === 4 && !fieldBreak && (
+        <circle cx={500} cy={330} r={235} fill="none" stroke="#2F9E6E" strokeWidth={4} strokeDasharray="16 10" className="ping-ring" />
+      )}
+      {/* figure */}
+      <g>
+        {/* cap */}
+        <path d="M448 128 Q500 78 552 128 Q500 108 448 128 Z" fill="#0E7C86" />
+        {/* head */}
+        <circle cx={500} cy={150} r={50} fill="#EFC39B" stroke="#B6544A" strokeWidth={2.5} />
+        {/* mask */}
+        <rect x={458} y={152} width={84} height={38} rx={16} fill="#EDF1F4" stroke="#8A94A0" strokeWidth={2.5} />
+        <path d="M458 170 H440 M542 170 H560" stroke="#8A94A0" strokeWidth={3} />
+        {/* scrubs under the gown */}
+        <path d="M408 232 Q500 204 592 232 L620 560 Q500 590 380 560 Z" fill="#7FB5A8" />
+        {/* sterile gown, steps 2+ */}
+        {step >= 2 && (
+          <path d="M408 232 Q500 204 592 232 L620 560 Q500 590 380 560 Z" fill="#EAF2F8" stroke="#5F83C2" strokeWidth={3} className="svg-transition" />
+        )}
+        {/* arms to hands — drawn outside the body silhouette so they read */}
+        <path d={`M402 248 L ${fieldBreak === 'waist' ? 452 : 448} ${handsY}`} stroke={step >= 2 ? '#7E96A8' : '#3F6B60'} strokeWidth={30} strokeLinecap="round" />
+        <path d={`M598 248 L ${fieldBreak === 'waist' ? 548 : 552} ${handsY}`} stroke={step >= 2 ? '#7E96A8' : '#3F6B60'} strokeWidth={30} strokeLinecap="round" />
+        <path d={`M402 248 L ${fieldBreak === 'waist' ? 452 : 448} ${handsY}`} stroke={step >= 2 ? '#A9BED0' : '#5A8A7D'} strokeWidth={24} strokeLinecap="round" />
+        <path d={`M598 248 L ${fieldBreak === 'waist' ? 548 : 552} ${handsY}`} stroke={step >= 2 ? '#A9BED0' : '#5A8A7D'} strokeWidth={24} strokeLinecap="round" />
+        {/* towel, step 1 — held between the hands, drawn before them */}
+        {step === 1 && !fieldBreak && (
+          <rect x={420} y={372} width={160} height={44} rx={10} fill="#FFFFFF" stroke="#B9C0C7" strokeWidth={2.5} />
+        )}
+        {/* hands — bare skin until gloved at step 3 */}
+        <circle cx={fieldBreak === 'waist' ? 452 : 448} cy={handsY} r={21} fill={step >= 3 ? '#F2E3C6' : '#EFC39B'} stroke="#B6544A" strokeWidth={2.5} />
+        <circle cx={fieldBreak === 'waist' ? 548 : 552} cy={handsY} r={21} fill={step >= 3 ? '#F2E3C6' : '#EFC39B'} stroke="#B6544A" strokeWidth={2.5} />
+      </g>
+      {/* waist line — the bottom of the sterile box */}
+      <path d="M360 470 H640" stroke="#B93327" strokeWidth={2.5} strokeDasharray="10 8" />
+      <text x={660} y={474} fontSize={15} fontWeight={700} fill="#B93327">WAIST — hands stay above</text>
+      {/* contamination: red microbe dots */}
+      {fieldBreak === 'mask' && (
+        <g>
+          {[
+            [470, 160], [530, 158], [500, 140], [512, 178], [488, 182],
+          ].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={9} fill="#D64545" stroke="#fff" strokeWidth={2} className="ping-ring" />
+          ))}
+          <text x={500} y={48} textAnchor="middle" fontSize={17} fontWeight={700} fill="#B93327">MASK TOUCHED — GLOVES CONTAMINATED</text>
+        </g>
+      )}
+      {fieldBreak === 'waist' && (
+        <g>
+          {[
+            [452, 528], [548, 528], [500, 545],
+          ].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={9} fill="#D64545" stroke="#fff" strokeWidth={2} className="ping-ring" />
+          ))}
+          <text x={500} y={606} textAnchor="middle" fontSize={17} fontWeight={700} fill="#B93327">HANDS BELOW THE WAIST — OUTSIDE THE STERILE BOX</text>
+        </g>
+      )}
+      {fieldBreak === 'back' && (
+        <g>
+          {[
+            [640, 300], [648, 360], [636, 420], [660, 330],
+          ].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={9} fill="#D64545" stroke="#fff" strokeWidth={2} className="ping-ring" />
+          ))}
+          <text x={500} y={606} textAnchor="middle" fontSize={17} fontWeight={700} fill="#B93327">BACK TURNED — THE UNSTERILE BACK FACES THE WOUND</text>
+        </g>
+      )}
+      {step === 4 && !fieldBreak && (
+        <text x={500} y={606} textAnchor="middle" fontSize={17} fontWeight={700} fill="#23805A">STERILE — READY TO ENTER THE FIELD</text>
+      )}
+    </svg>
+  )
+
+  return (
+    <LabShell
+      diagram={mode === 'explore' ? roomMap : scrubFigure}
+      panel={
+        <div>
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1" role="tablist" aria-label="Lab mode">
+            {(
+              [
+                ['explore', 'Explore the room'],
+                ['scrub', 'Scrub in'],
+              ] as const
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+                className={`rounded-full px-3 py-2 font-display text-sm font-bold transition-colors ${
+                  mode === m ? 'bg-primary-600 text-white shadow' : 'text-ink-700 hover:text-ink-950'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'explore' ? (
+            <div className="mt-6">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary-700">{z.kind}</p>
+              <h3 className="mt-1 font-display text-[1.65rem] font-extrabold tracking-tight text-ink-950">{z.name}</h3>
+              <div className="mt-3">
+                <Chip tone={z.sterile ? 'open' : 'sand'}>{z.sterile ? 'STERILE' : 'UNSTERILE'}</Chip>
+              </div>
+              <p className="mt-3 text-[0.98rem] leading-relaxed text-ink-700">{z.blurb}</p>
+              <div className="mt-5 rounded-xl border border-line bg-paper p-4">
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-500">The rule</p>
+                <p className="mt-1.5 text-[0.95rem] font-medium leading-relaxed text-ink-950">{z.rule}</p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {OR_ZONE_ORDER.map((id) => (
+                  <button
+                    key={id}
+                    onClick={() => setZone(id)}
+                    aria-pressed={zone === id}
+                    className={`rounded-full px-3 py-1.5 font-display text-[0.8rem] font-bold ring-1 ring-inset transition-colors ${
+                      zone === id ? 'bg-primary-600 text-white ring-primary-600' : 'bg-surface text-ink-700 ring-line hover:text-ink-950'
+                    }`}
+                  >
+                    {OR_ZONES[id].name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary-700">
+                Step {step + 1} of 5 · {SCRUB_STEPS[step].time}
+              </p>
+              <h3 className="mt-1 font-display text-[1.65rem] font-extrabold tracking-tight text-ink-950">{SCRUB_STEPS[step].title}</h3>
+              <p className="mt-3 text-[0.98rem] leading-relaxed text-ink-700">{SCRUB_STEPS[step].text}</p>
+              <div className="mt-5 grid gap-2">
+                {SCRUB_STEPS.map((s, i) => (
+                  <button
+                    key={s.title}
+                    onClick={() => {
+                      setStep(i)
+                      setPlaying(false)
+                      setFieldBreak(null)
+                    }}
+                    className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+                      i === step ? 'border-primary-600 bg-primary-50' : 'border-line bg-surface hover:border-primary-600/50'
+                    }`}
+                  >
+                    <span className="font-display text-sm font-bold text-ink-950">
+                      <span className="mr-2 font-mono text-xs text-arterial-500">{i + 1}</span>
+                      {s.title}
+                      <span className="ml-2 font-sans text-xs font-medium text-ink-500">{s.time}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-5">
+                <Button variant="secondary" size="sm" onClick={() => setPlaying((p) => !p)}>
+                  {playing ? '❚❚ Pause sequence' : '▶ Play sequence'}
+                </Button>
+              </div>
+
+              <div className="mt-7 border-t border-line pt-5">
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-500">Break the field — try it</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-700">
+                  Sterility is not a feeling, it is a state — and it is lost in a single touch.
+                  Pick a classic mistake and watch what it costs.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(Object.keys(FIELD_BREAKS) as FieldBreakId[]).map((id) => (
+                    <Button
+                      key={id}
+                      size="sm"
+                      variant={fieldBreak === id ? 'primary' : 'secondary'}
+                      onClick={() => {
+                        setFieldBreak(id)
+                        setPlaying(false)
+                      }}
+                    >
+                      {FIELD_BREAKS[id].name}
+                    </Button>
+                  ))}
+                </div>
+                {fieldBreak && (
+                  <div className="mt-4">
+                    <Meter label="Field contamination" value={FIELD_BREAKS[fieldBreak].severity} tone="bg-arterial-500" />
+                    <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-700">{FIELD_BREAKS[fieldBreak].text}</p>
+                    <div className="mt-4">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setFieldBreak(null)
+                          setStep(0)
+                          setPlaying(true)
+                        }}
+                      >
+                        ↺ Re-scrub from step 1
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      }
+    />
+  )
+}
+
+/* ============================ Incisions, sutures, stitches ============================ */
+
+type SkinLayerId = 'epidermis' | 'dermis' | 'fat' | 'fascia' | 'muscle'
+
+const SKIN_LAYERS: Record<
+  SkinLayerId,
+  {
+    name: string
+    latin: string
+    thickness: string
+    vessels: string
+    job: string
+    blurb: string
+    thicknessMeter: number
+    vascularityMeter: number
+    y: number
+    dotY: number
+  }
+> = {
+  epidermis: {
+    name: 'Epidermis',
+    latin: 'epidermis',
+    thickness: '0.05–1.5 mm — thinnest on the eyelids, thickest on palms and soles',
+    vessels: 'None — no blood vessels at all',
+    job: 'The waterproof barrier; keeps water in and microbes out',
+    blurb:
+      'The epidermis is a thin sheet of closely packed cells, constantly renewed from below and shed from above. Because it has no blood vessels, a cut that stays inside it does not bleed — a paper cut stings, but the blood comes from the layer beneath. It also has no nerves of its own; the sting you feel is the dermis underneath.',
+    thicknessMeter: 6,
+    vascularityMeter: 0,
+    y: 140,
+    dotY: 155,
+  },
+  dermis: {
+    name: 'Dermis',
+    latin: 'dermis · corium',
+    thickness: '1–4 mm — the tough, living layer',
+    vessels: 'Rich — a plexus of small vessels, plus nerves and glands',
+    job: 'Strength and sensation; the layer a suture must bite',
+    blurb:
+      'The dermis is where the skin gets its strength: dense collagen and elastin, blood vessels, nerve endings, hair follicles, and sweat glands. Cut into it and it bleeds — and it is also where a stitch must grip. A suture that bites only epidermis tears out; a suture that bites dermis holds, because the collagen there is what gives skin its toughness.',
+    thicknessMeter: 45,
+    vascularityMeter: 75,
+    y: 170,
+    dotY: 250,
+  },
+  fat: {
+    name: 'Subcutaneous fat',
+    latin: 'hypodermis · tela subcutanea',
+    thickness: 'Millimetres to several centimetres, by body site and body',
+    vessels: 'Sparse — a few vessels threading the fat lobules',
+    job: 'Insulation, padding, and energy store',
+    blurb:
+      'Beneath the dermis lies loose fat, packed in lobules divided by fibrous septa. It cushions the skin against bumps and insulates against cold — and it is the layer that causes trouble if a wound is closed over an empty space: blood or fluid can collect in the gap (a haematoma or seroma), so deep wounds are closed layer by layer, fat included, leaving no dead space behind.',
+    thicknessMeter: 60,
+    vascularityMeter: 30,
+    y: 330,
+    dotY: 400,
+  },
+  fascia: {
+    name: 'Fascia',
+    latin: 'fascia',
+    thickness: 'A tough sheet, 1–2 mm',
+    vessels: 'Few — it is mostly dense fibrous tissue',
+    job: 'The strong sheet deep sutures anchor to',
+    blurb:
+      'Fascia is the tough, fibrous sheet that wraps muscle like cling film. It is the strongest layer a surgeon can sew to: deep stitches often take a bite of fascia, because it holds a knot where fat would tear. Cut through it and you are into muscle — and closing it again restores the wall that keeps muscle where it belongs.',
+    thicknessMeter: 8,
+    vascularityMeter: 20,
+    y: 470,
+    dotY: 479,
+  },
+  muscle: {
+    name: 'Muscle',
+    latin: 'musculus',
+    thickness: 'Centimetres — the bulk beneath the skin',
+    vessels: 'Very rich — muscle bleeds freely when cut',
+    job: 'Movement; usually split along its fibres, not cut across',
+    blurb:
+      'Muscle is the bulk under the skin, and it bleeds freely — a cut across a muscle needs clamping and tying off, vessel by vessel. That is why surgeons usually split muscle along the direction of its fibres instead of cutting across them: splitting parts the fibres without severing them, so the muscle still works when the wound heals.',
+    thicknessMeter: 90,
+    vascularityMeter: 85,
+    y: 488,
+    dotY: 544,
+  },
+}
+
+const SKIN_LAYER_ORDER: SkinLayerId[] = ['epidermis', 'dermis', 'fat', 'fascia', 'muscle']
+
+/* The bottom edge of each layer — where the scalpel stops for that depth. */
+const DEPTH_Y: Record<SkinLayerId, number> = {
+  epidermis: 170,
+  dermis: 330,
+  fat: 470,
+  fascia: 488,
+  muscle: 600,
+}
+
+type SuturePatternId = 'interrupted' | 'continuous' | 'mattress'
+
+const SUTURE_PATTERNS: Record<SuturePatternId, { name: string; blurb: string }> = {
+  interrupted: {
+    name: 'Simple interrupted',
+    blurb:
+      'One stitch, one knot, repeated. Each stitch stands alone, so if one fails the rest still hold — the most common pattern, and the most forgiving to learn.',
+  },
+  continuous: {
+    name: 'Continuous (running)',
+    blurb:
+      'One long thread, zig-zagging down the wound with a knot at each end. Fast and evenly tensioned — but if the thread breaks, the whole wound can open.',
+  },
+  mattress: {
+    name: 'Vertical mattress',
+    blurb:
+      'A wide, deep bite followed by a narrow, shallow one. It everts the edges — turns them slightly outward — which is exactly what thick skin needs to heal flat.',
+  },
+}
+
+const SUTURE_STEPS: { title: string; tool: string; text: string }[] = [
+  {
+    title: 'Bite the far edge',
+    tool: 'Curved needle',
+    text: 'The needle enters the skin about 5 mm from the wound edge on the far side, curving down through the dermis — the strong layer. The bite must be deep enough to grip collagen, not just the thin epidermis.',
+  },
+  {
+    title: 'Cross beneath the wound',
+    tool: 'Curved needle',
+    text: 'The needle travels under the wound bed and comes up on the near side. The curve of the needle does the work: the surgeon follows the arc rather than forcing a straight line through tissue.',
+  },
+  {
+    title: 'Bite the near edge',
+    tool: 'Curved needle',
+    text: 'The needle exits the near edge the same distance from the wound as it entered — equal bites on both sides, so the two edges meet level instead of one riding up over the other.',
+  },
+  {
+    title: 'Tie the knot',
+    tool: "Surgeon's knot",
+    text: 'A square knot, laid flat and off to one side of the wound — never sitting on top of the healing edges, where it would press into them. Three throws are the usual minimum for a knot that will not slip.',
+  },
+  {
+    title: 'Edges meet',
+    tool: 'Approximation',
+    text: 'The loop draws the edges together until they just touch — everted slightly, like a tiny ridge. The wound is approximated, not strangled: blood must still reach the edges, or they will not heal.',
+  },
+]
+
+const SUTURE_STEP_POS: { x: number; y: number; r: number }[] = [
+  { x: 380, y: 296, r: -38 },
+  { x: 500, y: 344, r: 8 },
+  { x: 620, y: 296, r: 38 },
+  { x: 500, y: 238, r: 0 },
+  { x: 500, y: 238, r: 0 },
+]
+
+export function IncisionsLab() {
+  const [mode, setMode] = useState<'layers' | 'suture'>('layers')
+  const [layer, setLayer] = useState<SkinLayerId>('dermis')
+  const [depth, setDepth] = useState<SkinLayerId>('dermis')
+  const [cutProgress, setCutProgress] = useState(0)
+  const [cutting, setCutting] = useState(false)
+  const [step, setStep] = useState(0)
+  const [playing, setPlaying] = useState(true)
+  const [pattern, setPattern] = useState<SuturePatternId>('interrupted')
+  const [tension, setTension] = useState(52)
+
+  const info = SKIN_LAYERS[layer]
+  const depthY = DEPTH_Y[depth]
+  const cutY = 140 + (depthY - 140) * cutProgress
+  const part = cutProgress * 10
+  const bleeds = depth !== 'epidermis' && cutProgress > 0.55
+
+  useEffect(() => {
+    if (!cutting) return
+    const t = setInterval(() => {
+      setCutProgress((p) => {
+        if (p >= 1) {
+          setCutting(false)
+          return 1
+        }
+        return Math.min(1, p + 0.06)
+      })
+    }, 60)
+    return () => clearInterval(t)
+  }, [cutting])
+
+  useEffect(() => {
+    if (mode !== 'suture' || !playing) return
+    const t = setInterval(() => setStep((s) => (s + 1) % SUTURE_STEPS.length), 2800)
+    return () => clearInterval(t)
+  }, [mode, playing])
+
+  const makeIncision = () => {
+    setCutProgress(0)
+    setCutting(true)
+  }
+
+  const changeDepth = (d: SkinLayerId) => {
+    setDepth(d)
+    setCutting(false)
+    setCutProgress(0)
+  }
+
+  const closure = tension <= 70 ? Math.round((tension / 70) * 100) : 100
+  const perfusion = tension <= 70 ? 100 : Math.max(0, Math.round(100 - (tension - 70) * 2.2))
+  const verdict =
+    tension < 35
+      ? { label: 'Too loose — the wound gapes', tone: 'closed' as const }
+      : tension <= 70
+        ? { label: 'Just right — edges meet, blood still flows', tone: 'open' as const }
+        : { label: 'Too tight — the edges are strangulated', tone: 'closed' as const }
+  const gap = tension < 35 ? 30 : 0
+
+  const layersSvg = (
+    <svg viewBox="0 0 1000 640" className="w-full" role="img" aria-label="Cross-section of skin: epidermis, dermis, subcutaneous fat, fascia and muscle, with an incision cut to the chosen depth">
+      <rect x={0} y={0} width={1000} height={640} rx={24} fill="#F3EDE2" />
+      <text x={500} y={52} textAnchor="middle" fontSize={19} fontWeight={700} fill="#6B7684" letterSpacing={3}>
+        THE SKIN, IN CROSS-SECTION — TAP A LAYER
+      </text>
+      <text x={500} y={82} textAnchor="middle" fontSize={15} fill="#6B7684">
+        A scalpel does not cut “skin”. It cuts five layers, one after another.
+      </text>
+      {/* left half of the tissue */}
+      <g className="svg-transition" style={{ transform: `translateX(${-part}px)` }}>
+        <rect x={60} y={140} width={440} height={30} fill="#EFC39B" stroke="#B6544A" strokeWidth={2} />
+        <rect x={60} y={170} width={440} height={160} fill="#E5B083" stroke="#B6544A" strokeWidth={2} />
+        <path d="M100 220 q40 -18 80 0 t80 0 t80 0" fill="none" stroke="#B93327" strokeWidth={4} />
+        <path d="M140 290 q50 -20 100 0 t100 0" fill="none" stroke="#B93327" strokeWidth={4} />
+        <path d="M300 170 V 250" stroke="#8A94A0" strokeWidth={3} />
+        <circle cx={300} cy={262} r={10} fill="#8A94A0" />
+        <rect x={60} y={330} width={440} height={140} fill="#F2D492" stroke="#B6544A" strokeWidth={2} />
+        <circle cx={140} cy={380} r={26} fill="#EBD08A" stroke="#C9A44A" strokeWidth={2} />
+        <circle cx={240} cy={420} r={30} fill="#EBD08A" stroke="#C9A44A" strokeWidth={2} />
+        <circle cx={360} cy={385} r={24} fill="#EBD08A" stroke="#C9A44A" strokeWidth={2} />
+        <rect x={60} y={470} width={440} height={18} fill="#EDE7D8" stroke="#8A94A0" strokeWidth={2} />
+        <rect x={60} y={488} width={440} height={112} fill="#C4553B" stroke="#8F2B20" strokeWidth={2} />
+        <path d="M80 520 H480 M80 556 H480 M80 592 H480" stroke="#E0785A" strokeWidth={4} />
+      </g>
+      {/* right half of the tissue */}
+      <g className="svg-transition" style={{ transform: `translateX(${part}px)` }}>
+        <rect x={500} y={140} width={440} height={30} fill="#EFC39B" stroke="#B6544A" strokeWidth={2} />
+        <rect x={500} y={170} width={440} height={160} fill="#E5B083" stroke="#B6544A" strokeWidth={2} />
+        <path d="M540 240 q40 -18 80 0 t80 0 t80 0" fill="none" stroke="#B93327" strokeWidth={4} />
+        <path d="M580 300 q50 -20 100 0 t100 0" fill="none" stroke="#B93327" strokeWidth={4} />
+        <path d="M700 170 V 250" stroke="#8A94A0" strokeWidth={3} />
+        <circle cx={700} cy={262} r={10} fill="#8A94A0" />
+        <rect x={500} y={330} width={440} height={140} fill="#F2D492" stroke="#B6544A" strokeWidth={2} />
+        <circle cx={600} cy={400} r={28} fill="#EBD08A" stroke="#C9A44A" strokeWidth={2} />
+        <circle cx={720} cy={375} r={24} fill="#EBD08A" stroke="#C9A44A" strokeWidth={2} />
+        <circle cx={840} cy={415} r={30} fill="#EBD08A" stroke="#C9A44A" strokeWidth={2} />
+        <rect x={500} y={470} width={440} height={18} fill="#EDE7D8" stroke="#8A94A0" strokeWidth={2} />
+        <rect x={500} y={488} width={440} height={112} fill="#C4553B" stroke="#8F2B20" strokeWidth={2} />
+        <path d="M520 520 H920 M520 556 H920 M520 592 H920" stroke="#E0785A" strokeWidth={4} />
+      </g>
+      {/* wound bed, visible once the edges part */}
+      {cutProgress > 0 && (
+        <rect x={500 - part} y={140} width={part * 2} height={cutY - 140} fill="#8F2B20" className="svg-transition" />
+      )}
+      {/* the incision line */}
+      {cutProgress > 0 && (
+        <line x1={500} y1={140} x2={500} y2={cutY} stroke="#8F2B20" strokeWidth={6} strokeLinecap="round" />
+      )}
+      {/* bleeding, only once the cut reaches the vascular dermis */}
+      {bleeds && (
+        <g>
+          <path id="cut-path" d={`M500 170 V ${cutY}`} fill="none" stroke="none" />
+          {[0, 1, 2].map((i) => (
+            <circle key={i} r={6} fill="#D64545" stroke="#fff" strokeWidth={2}>
+              <animateMotion dur="1.8s" begin={`${i * 0.6}s`} repeatCount="indefinite" path={`M500 170 V ${cutY}`} />
+            </circle>
+          ))}
+        </g>
+      )}
+      {/* scalpel riding the cut tip while it moves */}
+      {cutting && (
+        <g transform={`translate(512 ${cutY - 34}) rotate(24)`}>
+          <rect x={-8} y={-34} width={16} height={52} rx={7} fill="#43536A" />
+          <path d="M-8 18 L8 18 L0 44 Z" fill="#C7CDD4" stroke="#43536A" strokeWidth={2} />
+        </g>
+      )}
+      {/* layer hotspots */}
+      {SKIN_LAYER_ORDER.map((id) => {
+        const l = SKIN_LAYERS[id]
+        const isSel = layer === id
+        return (
+          <g key={id} onClick={() => setLayer(id)} className="cursor-pointer">
+            {isSel && <circle cx={884} cy={l.dotY} r={16} fill="none" stroke="#0E7C86" strokeWidth={3} className="ping-ring" />}
+            <circle cx={884} cy={l.dotY} r={isSel ? 11 : 8} fill={isSel ? '#0E7C86' : '#16222E'} stroke="#fff" strokeWidth={2.5} />
+          </g>
+        )
+      })}
+      <text x={500} y={628} textAnchor="middle" fontSize={15} fill="#6B7684">
+        {cutProgress >= 1
+          ? `Incision to the ${SKIN_LAYERS[depth].name.toLowerCase()} — ${bleeds ? 'it bleeds: the dermis has vessels' : 'no bleeding: the epidermis has no vessels'}`
+          : 'Choose a depth, then make the incision.'}
+      </text>
+    </svg>
+  )
+
+  const sutureSvg = (
+    <svg viewBox="0 0 1000 640" className="w-full" role="img" aria-label="An animated suture: a curved needle bites both edges of a wound, the knot is tied, and the edges meet">
+      <rect x={0} y={0} width={1000} height={640} rx={24} fill="#F3EDE2" />
+      <text x={500} y={52} textAnchor="middle" fontSize={19} fontWeight={700} fill="#6B7684" letterSpacing={3}>
+        ONE STITCH, FIVE MOVEMENTS
+      </text>
+      <text x={500} y={82} textAnchor="middle" fontSize={15} fill="#6B7684">
+        The needle follows its own curve — the surgeon never forces a straight line.
+      </text>
+      {/* wound bed */}
+      {gap > 0 && <rect x={500 - gap / 2} y={240} width={gap} height={160} fill="#8F2B20" className="svg-transition" />}
+      {/* left tissue edge */}
+      <g className="svg-transition" style={{ transform: `translateX(${-gap / 2}px)` }}>
+        <rect x={130} y={240} width={370} height={160} rx={24} fill="#EFC39B" stroke="#B6544A" strokeWidth={2.5} />
+        <rect x={130} y={240} width={370} height={26} rx={12} fill="#E5B083" />
+        <path d="M160 300 q40 -16 80 0 t80 0 t80 0" fill="none" stroke="#B93327" strokeWidth={4} />
+      </g>
+      {/* right tissue edge */}
+      <g className="svg-transition" style={{ transform: `translateX(${gap / 2}px)` }}>
+        <rect x={500} y={240} width={370} height={160} rx={24} fill="#EFC39B" stroke="#B6544A" strokeWidth={2.5} />
+        <rect x={500} y={240} width={370} height={26} rx={12} fill="#E5B083" />
+        <path d="M540 300 q40 -16 80 0 t80 0 t80 0" fill="none" stroke="#B93327" strokeWidth={4} />
+      </g>
+      {/* blanching when too tight: pale strips along both edges */}
+      {tension > 70 && (
+        <g className="svg-transition" opacity={Math.min(0.85, (tension - 70) / 30)}>
+          <rect x={452} y={246} width={48} height={148} rx={16} fill="#F6E3C5" />
+          <rect x={500} y={246} width={48} height={148} rx={16} fill="#F6E3C5" />
+        </g>
+      )}
+      {/* the thread, once the needle has crossed */}
+      {step >= 1 && (
+        <path
+          d="M380 296 Q 440 360 500 352 Q 560 360 620 296"
+          fill="none"
+          stroke="#43536A"
+          strokeWidth={5}
+          strokeLinecap="round"
+          className="svg-transition"
+        />
+      )}
+      {/* the knot, from step 4 */}
+      {step >= 3 && (
+        <g>
+          <circle cx={500} cy={238} r={10} fill="#43536A" />
+          <circle cx={514} cy={230} r={8} fill="#43536A" />
+          <path d="M500 238 L470 214 M514 230 L544 208" stroke="#43536A" strokeWidth={5} strokeLinecap="round" />
+        </g>
+      )}
+      {/* stitches, once the loop is complete */}
+      {step >= 4 && pattern === 'interrupted' && (
+        <g stroke="#43536A" strokeWidth={5} strokeLinecap="round">
+          <path d="M356 306 l26 42 M382 306 l-26 42" />
+          <path d="M487 306 l26 42 M513 306 l-26 42" />
+          <path d="M618 306 l26 42 M644 306 l-26 42" />
+        </g>
+      )}
+      {step >= 4 && pattern === 'continuous' && (
+        <path
+          d="M350 320 L390 348 L430 320 L470 348 L510 320 L550 348 L590 320 L630 348 L650 320"
+          fill="none"
+          stroke="#43536A"
+          strokeWidth={5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {step >= 4 && pattern === 'mattress' && (
+        <g stroke="#43536A" strokeWidth={5} strokeLinecap="round" fill="none">
+          <path d="M420 300 V 352 H 470 V 300" />
+          <path d="M530 300 V 352 H 580 V 300" />
+          <path d="M445 300 V 336 M555 300 V 336" />
+        </g>
+      )}
+      {/* the curved needle, riding the steps */}
+      {step < 4 && (
+        <g
+          transform={`translate(${SUTURE_STEP_POS[step].x} ${SUTURE_STEP_POS[step].y}) rotate(${SUTURE_STEP_POS[step].r})`}
+          className="svg-transition"
+        >
+          <path d="M-34 0 A 34 34 0 0 1 34 0" fill="none" stroke="#8A94A0" strokeWidth={7} strokeLinecap="round" />
+          <circle cx={34} cy={0} r={5} fill="#43536A" />
+          <path d="M-34 0 L-58 22" stroke="#43536A" strokeWidth={5} strokeLinecap="round" />
+        </g>
+      )}
+      <text x={500} y={500} textAnchor="middle" fontSize={22} fontWeight={700} fill="#43536A">
+        Step {step + 1} of 5 — {SUTURE_STEPS[step].title}
+      </text>
+      <text x={500} y={540} textAnchor="middle" fontSize={17} fill="#6B7684">
+        Equal bites, level edges, a flat knot — and tension just tight enough to close.
+      </text>
+    </svg>
+  )
+
+  return (
+    <LabShell
+      diagram={mode === 'layers' ? layersSvg : sutureSvg}
+      panel={
+        <div>
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1" role="tablist" aria-label="Lab mode">
+            {(
+              [
+                ['layers', 'Cut through the layers'],
+                ['suture', 'Watch a suture close it'],
+              ] as const
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+                className={`rounded-full px-3 py-2 font-display text-sm font-bold transition-colors ${
+                  mode === m ? 'bg-primary-600 text-white shadow' : 'text-ink-700 hover:text-ink-950'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'layers' ? (
+            <div className="mt-6">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary-700">
+                Layer · {info.latin}
+              </p>
+              <h3 className="mt-1 font-display text-[1.65rem] font-extrabold tracking-tight text-ink-950">{info.name}</h3>
+              <p className="mt-3 text-[0.98rem] leading-relaxed text-ink-700">{info.blurb}</p>
+              <dl className="mt-5 space-y-3 text-sm">
+                <div className="grid grid-cols-[86px_1fr] gap-3">
+                  <dt className="font-display font-bold text-ink-950">Thickness</dt>
+                  <dd className="text-ink-700">{info.thickness}</dd>
+                </div>
+                <div className="grid grid-cols-[86px_1fr] gap-3">
+                  <dt className="font-display font-bold text-ink-950">Vessels</dt>
+                  <dd className="text-ink-700">{info.vessels}</dd>
+                </div>
+                <div className="grid grid-cols-[86px_1fr] gap-3">
+                  <dt className="font-display font-bold text-ink-950">Job</dt>
+                  <dd className="text-ink-700">{info.job}</dd>
+                </div>
+              </dl>
+              <div className="mt-6 space-y-4">
+                <Meter label="Relative thickness" value={info.thicknessMeter} />
+                <Meter label="Blood supply" value={info.vascularityMeter} tone="bg-arterial-500" />
+              </div>
+              <div className="mt-6">
+                <p className="mb-2 font-mono text-xs uppercase tracking-[0.18em] text-ink-500">How deep does the cut go?</p>
+                <div className="flex flex-wrap gap-2">
+                  {(['epidermis', 'dermis', 'fat', 'fascia'] as SkinLayerId[]).map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => changeDepth(d)}
+                      className={`rounded-full px-3 py-1.5 font-display text-sm font-bold transition-colors ${
+                        depth === d ? 'bg-primary-600 text-white' : 'bg-sand text-ink-700 hover:text-ink-950'
+                      }`}
+                    >
+                      {d === 'epidermis' ? 'Epidermis only' : d === 'dermis' ? 'Into the dermis' : d === 'fat' ? 'Through the fat' : 'Down to fascia'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-5">
+                <Button variant="secondary" size="sm" onClick={makeIncision} disabled={cutting}>
+                  {cutting ? 'Cutting…' : cutProgress >= 1 ? 'Cut again' : 'Make the incision'}
+                </Button>
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-ink-500">
+                The scalpel stops where the plan says it stops. A cut that stays in the epidermis
+                does not bleed; every layer deeper brings vessels — and something that must be
+                closed again.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary-700">
+                Step {step + 1} of 5 · {SUTURE_STEPS[step].tool}
+              </p>
+              <h3 className="mt-1 font-display text-[1.65rem] font-extrabold tracking-tight text-ink-950">{SUTURE_STEPS[step].title}</h3>
+              <p className="mt-3 text-[0.98rem] leading-relaxed text-ink-700">{SUTURE_STEPS[step].text}</p>
+              <div className="mt-5 grid gap-2">
+                {SUTURE_STEPS.map((s, i) => (
+                  <button
+                    key={s.title}
+                    onClick={() => {
+                      setStep(i)
+                      setPlaying(false)
+                    }}
+                    className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+                      i === step ? 'border-primary-600 bg-primary-50' : 'border-line bg-surface hover:border-primary-600/50'
+                    }`}
+                  >
+                    <span className="font-display text-sm font-bold text-ink-950">
+                      <span className="mr-2 font-mono text-xs text-arterial-500">{i + 1}</span>
+                      {s.title}
+                      <span className="ml-2 font-sans text-xs font-medium text-ink-500">{s.tool}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-5">
+                <Button variant="secondary" size="sm" onClick={() => setPlaying((p) => !p)}>
+                  {playing ? '❚❚ Pause sequence' : '▶ Play sequence'}
+                </Button>
+              </div>
+              <div className="mt-6">
+                <p className="mb-2 font-mono text-xs uppercase tracking-[0.18em] text-ink-500">Stitch pattern</p>
+                <div className="flex flex-wrap gap-2">
+                  {(Object.keys(SUTURE_PATTERNS) as SuturePatternId[]).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setPattern(p)}
+                      className={`rounded-full px-3 py-1.5 font-display text-sm font-bold transition-colors ${
+                        pattern === p ? 'bg-primary-600 text-white' : 'bg-sand text-ink-700 hover:text-ink-950'
+                      }`}
+                    >
+                      {SUTURE_PATTERNS[p].name}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-ink-700">{SUTURE_PATTERNS[pattern].blurb}</p>
+              </div>
+              <div className="mt-6">
+                <div className="flex items-baseline justify-between font-mono text-xs text-ink-500">
+                  <span>HOW TIGHT IS THE KNOT PULLED?</span>
+                  <span>{tension}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={tension}
+                  onChange={(e) => setTension(Number(e.target.value))}
+                  className="mt-2 w-full accent-[#0E7C86]"
+                  aria-label="Suture tension"
+                />
+                <div className="mt-4 space-y-4">
+                  <Meter label="Wound closure" value={closure} tone="bg-success-500" />
+                  <Meter label="Blood flow to the edges" value={perfusion} tone="bg-arterial-500" />
+                </div>
+                <div className="mt-4">
+                  <Chip tone={verdict.tone}>{verdict.label}</Chip>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-ink-500">
+                  Drag the slider: too loose and the wound gapes open; too tight and the edges
+                  turn pale — the blood squeezed out of them — and pale edges do not heal.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      }
+    />
+  )
+}
+
+/* ============================ Anaesthesia ============================ */
+
+/*
+ * AnaesthesiaLab — going under general anaesthesia, and waking up again.
+ * The diagram is the anaesthetist's monitor: an EEG trace (the brain's
+ * electrical chatter, fast and small when awake, slow and large when deep),
+ * an ECG trace, and a capnography (EtCO2) trace, with the depth-of-
+ * anaesthesia index (BIS) beside them. Below the monitor, the patient:
+ * a head whose brain glow fades as consciousness fades, an IV line
+ * dripping propofol in, and a ventilator whose bellows take over the
+ * breathing once the patient cannot. Four stages auto-advance (play/pause
+ * or step by hand); the vitals, the drugs running, and the waveforms all
+ * follow the stage. Values are typical adult figures, simplified for
+ * teaching — real patients vary, and the anaesthetist titrates to the
+ * person in front of them, not to a table.
+ */
+
+type AnesStageId = 'awake' | 'induction' | 'surgical' | 'emergence'
+
+const ANES_STAGES: Record<
+  AnesStageId,
+  {
+    name: string
+    short: string
+    text: string
+    bis: number
+    hr: number
+    spo2: number
+    etco2: number | null
+    bp: string
+    airway: string
+    drugs: string[]
+    consciousness: number
+    eegFreq: number
+    eegAmp: number
+    respRate: number
+  }
+> = {
+  awake: {
+    name: 'Awake',
+    short: 'Awake',
+    text: 'The patient is awake, talking, and breathing on their own. The monitor shows a fast, busy EEG — the brain chattering away — and a normal heart rate. Nothing has been given yet except oxygen by mask and a reassuring word: this is the baseline everything else is measured against.',
+    bis: 97,
+    hr: 74,
+    spo2: 98,
+    etco2: null,
+    bp: '122 / 78',
+    airway: 'Breathing on their own',
+    drugs: ['Oxygen by mask'],
+    consciousness: 1,
+    eegFreq: 9,
+    eegAmp: 6,
+    respRate: 14,
+  },
+  induction: {
+    name: 'Induction',
+    short: 'Induction',
+    text: 'Propofol goes in through the IV — a milky-white drug, seconds to work. The eyelids droop, the patient stops answering, and the EEG slows and grows larger as consciousness slips away. Blood pressure dips (propofol relaxes the vessels), a painkiller is added, and the anaesthetist takes over the airway with a breathing tube.',
+    bis: 62,
+    hr: 66,
+    spo2: 100,
+    etco2: 38,
+    bp: '105 / 65',
+    airway: 'Mask → breathing tube placed',
+    drugs: ['Propofol (IV bolus)', 'Fentanyl (painkiller)'],
+    consciousness: 0.45,
+    eegFreq: 5,
+    eegAmp: 12,
+    respRate: 12,
+  },
+  surgical: {
+    name: 'Surgical anaesthesia',
+    short: 'Surgery',
+    text: 'Now the patient is fully under. Sevoflurane gas keeps them asleep, a muscle relaxant keeps them perfectly still, and the ventilator breathes for them — watch the capnography trace march in regular square waves. The BIS sits in the target band, 40–60: deep enough that there is no awareness and no memory, light enough that the body is not over-suppressed. The brain waves are slow, wide delta waves.',
+    bis: 48,
+    hr: 62,
+    spo2: 99,
+    etco2: 35,
+    bp: '112 / 68',
+    airway: 'Ventilator breathing for them',
+    drugs: ['Sevoflurane (gas)', 'Rocuronium (muscle relaxant)', 'Fentanyl'],
+    consciousness: 0.12,
+    eegFreq: 2.5,
+    eegAmp: 20,
+    respRate: 12,
+  },
+  emergence: {
+    name: 'Emergence',
+    short: 'Waking up',
+    text: 'The gas is switched off and the muscle relaxant is reversed. The drug washes out through the lungs and the liver, the BIS climbs, and the EEG quickens — the brain is coming back online. Spontaneous breathing returns, the tube comes out once the patient can protect their own airway, and the first thing most people hear is their own name, spoken clearly.',
+    bis: 88,
+    hr: 80,
+    spo2: 97,
+    etco2: 40,
+    bp: '126 / 82',
+    airway: 'Breathing on their own again',
+    drugs: ['Sevoflurane off', 'Relaxant reversed'],
+    consciousness: 0.85,
+    eegFreq: 7,
+    eegAmp: 9,
+    respRate: 16,
+  },
+}
+
+const ANES_STAGE_ORDER: AnesStageId[] = ['awake', 'induction', 'surgical', 'emergence']
+
+/* Monitor geometry: traces run x 70 → 700 (630 px ≈ 10 s of trace). */
+const TRACE_X0 = 70
+const TRACE_X1 = 700
+
+function eegPath(y: number, freq: number, amp: number): string {
+  let d = ''
+  for (let x = TRACE_X0; x <= TRACE_X1; x += 5) {
+    const t = (x - TRACE_X0) / (TRACE_X1 - TRACE_X0)
+    const v =
+      amp * Math.sin(t * freq * Math.PI * 2) +
+      0.45 * amp * Math.sin(t * freq * 2.3 * Math.PI * 2 + 1.7) +
+      0.25 * amp * Math.sin(t * freq * 5.1 * Math.PI * 2 + 0.6)
+    d += `${x === TRACE_X0 ? 'M' : 'L'}${x} ${(y + v).toFixed(1)} `
+  }
+  return d
+}
+
+function ecgPath(y: number, hr: number): string {
+  const gap = 4200 / hr
+  let d = ''
+  for (let x = TRACE_X0; x <= TRACE_X1; x += 4) {
+    const p = ((x - TRACE_X0) % gap) / gap
+    let v = 0
+    if (p > 0.08 && p < 0.16) v = 3 * Math.sin(((p - 0.08) / 0.08) * Math.PI)
+    if (p > 0.2 && p < 0.26) v = -5 * Math.sin(((p - 0.2) / 0.06) * Math.PI)
+    if (p > 0.26 && p < 0.34) v = 26 * Math.sin(((p - 0.26) / 0.08) * Math.PI)
+    if (p > 0.34 && p < 0.4) v = -8 * Math.sin(((p - 0.34) / 0.06) * Math.PI)
+    if (p > 0.52 && p < 0.68) v = 7 * Math.sin(((p - 0.52) / 0.16) * Math.PI)
+    d += `${x === TRACE_X0 ? 'M' : 'L'}${x} ${(y - v).toFixed(1)} `
+  }
+  return d
+}
+
+function capnoPath(y: number, etco2: number, respRate: number): string {
+  const period = 4200 / respRate
+  const amp = etco2 * 0.85
+  let d = ''
+  for (let x = TRACE_X0; x <= TRACE_X1; x += 4) {
+    const p = ((x - TRACE_X0) % period) / period
+    let v = 0
+    if (p < 0.08) v = amp * (p / 0.08)
+    else if (p < 0.85) v = amp
+    else v = amp * (1 - (p - 0.85) / 0.15)
+    d += `${x === TRACE_X0 ? 'M' : 'L'}${x} ${(y - v).toFixed(1)} `
+  }
+  return d
+}
+
+export function AnaesthesiaLab({ bare = false }: { bare?: boolean }) {
+  const [stage, setStage] = useState<AnesStageId>('awake')
+  const [playing, setPlaying] = useState(true)
+  const [sweep, setSweep] = useState(0)
+  const info = ANES_STAGES[stage]
+  const stageIdx = ANES_STAGE_ORDER.indexOf(stage)
+
+  useEffect(() => {
+    if (!playing) return
+    const t = setInterval(() => setSweep((s) => (s + 5) % (TRACE_X1 - TRACE_X0)), 40)
+    return () => clearInterval(t)
+  }, [playing])
+
+  useEffect(() => {
+    if (!playing) return
+    const t = setInterval(
+      () => setStage((s) => ANES_STAGE_ORDER[(ANES_STAGE_ORDER.indexOf(s) + 1) % ANES_STAGE_ORDER.length]),
+      5200,
+    )
+    return () => clearInterval(t)
+  }, [playing])
+
+  const clipId = 'anes-sweep-clip'
+  const sweepX = TRACE_X0 + sweep
+  const breath = Math.sin((sweep / (TRACE_X1 - TRACE_X0)) * Math.PI * 2)
+  const glow = 0.12 + 0.88 * info.consciousness
+
+  const traceRow = (
+    key: string,
+    label: string,
+    unit: string,
+    y: number,
+    color: string,
+    path: string,
+    value: string,
+    flat?: boolean,
+  ) => (
+    <g>
+      <text x={28} y={y - 28} fontSize={15} fontWeight={700} fill={color}>
+        {label}
+      </text>
+      <text x={28} y={y - 10} fontSize={12} fill="#8fa0ae">
+        {unit}
+      </text>
+      <path d={path} fill="none" stroke={color} strokeWidth={2.5} opacity={flat ? 0.35 : 0.22} strokeDasharray={flat ? '6 6' : undefined} />
+      {!flat && (
+        <>
+          <clipPath id={`${clipId}-${key}`}>
+            <rect x={TRACE_X0} y={y - 60} width={sweep} height={120} />
+          </clipPath>
+          <path d={path} fill="none" stroke={color} strokeWidth={2.5} clipPath={`url(#${clipId}-${key})`} />
+        </>
+      )}
+      <line x1={sweepX} y1={y - 34} x2={sweepX} y2={y + 34} stroke="#f5e9e2" strokeWidth={2} opacity={0.7} />
+      <text x={716} y={y + 6} fontSize={22} fontWeight={800} fill={color}>
+        {value}
+      </text>
+    </g>
+  )
+
+  return (
+    <LabShell
+      bare={bare}
+      diagram={
+        <div>
+          <svg viewBox="0 0 1000 648" className="w-full" role="img" aria-label="Anaesthesia monitor: EEG, ECG and capnography traces, with the patient's brain glow fading as anaesthesia deepens">
+            {/* Monitor screen */}
+            <rect x={16} y={16} width={968} height={380} rx={18} fill="#16222E" />
+            <text x={40} y={52} fontSize={15} fontWeight={700} fill="#8fa0ae" letterSpacing={2}>
+              ANAESTHESIA MONITOR
+            </text>
+            <text x={944} y={52} fontSize={15} fontWeight={700} fill="#8fa0ae" textAnchor="end">
+              {info.name.toUpperCase()}
+            </text>
+            {traceRow('eeg', 'EEG', 'brain waves', 128, '#c9a7f5', eegPath(128, info.eegFreq, info.eegAmp), `${info.bis}`)}
+            <text x={716} y={104} fontSize={12} fill="#8fa0ae">
+              BIS · depth
+            </text>
+            {traceRow('ecg', 'ECG', 'heart', 238, '#7ddba3', ecgPath(238, info.hr), `${info.hr}`)}
+            <text x={716} y={214} fontSize={12} fill="#8fa0ae">
+              bpm
+            </text>
+            {info.etco2 === null
+              ? traceRow('etco2', 'EtCO₂', 'not connected yet', 348, '#f2d06b', `M${TRACE_X0} 348 H${TRACE_X1}`, '—', true)
+              : traceRow('etco2', 'EtCO₂', 'mmHg · exhaled CO₂', 348, '#f2d06b', capnoPath(348, info.etco2, info.respRate), `${info.etco2}`)}
+            {/* BIS depth band */}
+            <g>
+              <text x={800} y={330} fontSize={13} fill="#8fa0ae">
+                BIS target band 40–60
+              </text>
+              <rect x={800} y={342} width={144} height={12} rx={6} fill="#2a3a48" />
+              <rect x={800} y={342} width={144 * (info.bis / 100)} height={12} rx={6} fill={info.bis >= 40 && info.bis <= 60 ? '#2F9E6E' : '#D64545'} />
+              <text x={800} y={378} fontSize={13} fill="#cdb9ae">
+                {info.bis < 40 ? 'Deeper than target' : info.bis <= 60 ? 'In the surgical band' : info.bis < 90 ? 'Light — waking' : 'Awake'}
+              </text>
+            </g>
+
+            {/* Patient strip: head + brain glow, IV line, ventilator */}
+            <text x={40} y={440} fontSize={15} fontWeight={700} fill="#43536A" letterSpacing={2}>
+              THE PATIENT · BRAIN GLOW = AWARENESS
+            </text>
+            {/* Head profile — a round cranium with the brain inside; the
+                brain's glow is the patient's awareness, fading as they go under */}
+            <g>
+              <rect x={128} y={588} width={44} height={32} rx={8} fill="#F6C6BB" stroke="#B6544A" strokeWidth={3} />
+              <circle cx={150} cy={535} r={62} fill="#F6C6BB" stroke="#B6544A" strokeWidth={3} />
+              {/* Brain, glowing while conscious */}
+              <g className="svg-transition" style={{ opacity: glow }}>
+                <path
+                  d="M118 512 C106 530 114 552 136 556 C148 564 170 562 180 550 C194 542 192 520 180 514 C170 502 130 500 118 512 Z"
+                  fill="#D64545"
+                  opacity={0.85}
+                />
+                <path d="M130 524 C142 516 160 516 172 524 M134 540 C146 534 158 534 168 540" fill="none" stroke="#7E2A33" strokeWidth={2.5} strokeLinecap="round" />
+              </g>
+              {/* Closed eye */}
+              <path d="M184 548 h16" stroke="#7E2A33" strokeWidth={3} strokeLinecap="round" />
+              {info.consciousness < 0.3 && (
+                <text x={212} y={478} fontSize={22} fontWeight={800} fill="#43536A">
+                  Z z
+                </text>
+              )}
+              <text x={150} y={640} textAnchor="middle" fontSize={13} fontWeight={700} fill="#43536A">
+                {info.consciousness >= 0.9 ? 'Conscious' : info.consciousness >= 0.3 ? 'Going under…' : 'Unconscious'}
+              </text>
+            </g>
+            {/* IV bag + line + dripping drug */}
+            <g>
+              <rect x={330} y={452} width={64} height={92} rx={10} fill="#EAF4F4" stroke="#0E7C86" strokeWidth={3} />
+              <text x={362} y={478} textAnchor="middle" fontSize={12} fontWeight={700} fill="#0E7C86">
+                PROPOFOL
+              </text>
+              <path d="M336 492 h52 M336 508 h52 M336 524 h52" stroke="#0E7C86" strokeWidth={3} opacity={0.5} />
+              <path id="anes-iv-path" d="M362 544 C362 578 310 576 272 588 C246 596 218 598 200 600" fill="none" stroke="#0E7C86" strokeWidth={3} />
+              {playing && stage !== 'awake' && (
+                <circle r={7} fill="#0E7C86" stroke="#fff" strokeWidth={2}>
+                  <animateMotion dur="2.4s" repeatCount="indefinite" path="M362 544 C362 578 310 576 272 588 C246 596 218 598 200 600" />
+                </circle>
+              )}
+              {playing && stage !== 'awake' && (
+                <circle r={7} fill="#0E7C86" stroke="#fff" strokeWidth={2}>
+                  <animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M362 544 C362 578 310 576 272 588 C246 596 218 598 200 600" />
+                </circle>
+              )}
+            </g>
+            {/* Ventilator: bellows rise and fall with the breath */}
+            <g>
+              <rect x={560} y={470} width={150} height={120} rx={12} fill="#EAF4F4" stroke="#43536A" strokeWidth={3} />
+              <text x={635} y={496} textAnchor="middle" fontSize={13} fontWeight={700} fill="#43536A">
+                VENTILATOR
+              </text>
+              <g className="svg-transition" style={{ transform: `translateY(${(breath * 8).toFixed(1)}px)` }}>
+                <rect x={580} y={512} width={110} height={34} rx={8} fill="#5F83C2" opacity={0.85} />
+                <rect x={580} y={552} width={110} height={10} rx={5} fill="#43536A" />
+              </g>
+              <path d="M560 540 C520 540 470 560 430 580 C400 592 380 600 360 606" fill="none" stroke="#5F83C2" strokeWidth={3} />
+              <text x={635} y={580} textAnchor="middle" fontSize={12} fontWeight={700} fill={stage === 'surgical' || stage === 'induction' ? '#4D6EA3' : '#93A0B4'}>
+                {stage === 'surgical' || stage === 'induction' ? 'Breathing for them' : 'On standby'}
+              </text>
+            </g>
+            {/* Sevoflurane vaporiser */}
+            <g>
+              <rect x={800} y={470} width={150} height={120} rx={12} fill="#FFF7E6" stroke="#B45309" strokeWidth={3} />
+              <text x={875} y={496} textAnchor="middle" fontSize={13} fontWeight={700} fill="#B45309">
+                SEVOFLURANE
+              </text>
+              <text x={875} y={522} textAnchor="middle" fontSize={12} fill="#43536A">
+                anaesthetic gas
+              </text>
+              <text x={875} y={548} textAnchor="middle" fontSize={12} fontWeight={700} fill={stage === 'surgical' ? '#B45309' : '#93A0B4'}>
+                {stage === 'surgical' ? '● running' : '○ off'}
+              </text>
+              <text x={875} y={574} textAnchor="middle" fontSize={12} fill="#43536A">
+                in, then out
+              </text>
+            </g>
+          </svg>
+
+          {/* Stage timeline */}
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ANES_STAGE_ORDER.map((id, i) => (
+              <button
+                key={id}
+                onClick={() => {
+                  setStage(id)
+                  setPlaying(false)
+                }}
+                aria-pressed={stage === id}
+                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                  stage === id ? 'border-primary-600 bg-primary-50' : 'border-line bg-surface hover:border-primary-600/40'
+                }`}
+              >
+                <span className="block font-mono text-[0.65rem] uppercase tracking-wide text-ink-400">Stage {i + 1}</span>
+                <span className="mt-0.5 block font-display text-[0.9rem] font-bold leading-tight text-ink-950">{ANES_STAGES[id].short}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      }
+      panel={
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-primary-700">
+            Stage {stageIdx + 1} of 4 · BIS {info.bis}
+          </p>
+          <h3 className="mt-1.5 font-display text-2xl font-extrabold leading-tight tracking-tight text-ink-950">{info.name}</h3>
+          <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-700">{info.text}</p>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Chip>Airway · {info.airway}</Chip>
+            <Chip>BP · {info.bp} mmHg</Chip>
+            {info.etco2 !== null && <Chip>EtCO₂ · {info.etco2} mmHg</Chip>}
+          </div>
+
+          <div className="mt-6 grid gap-4">
+            <Meter label="Depth of anaesthesia (BIS — 100 awake, 40–60 surgical)" value={info.bis} tone="bg-venous-500" />
+            <Meter label="Heart rate" value={info.hr} tone="bg-arterial-500" />
+            <Meter label="Oxygen saturation (SpO₂)" value={info.spo2} tone="bg-success-500" />
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-paper p-4 ring-1 ring-line">
+            <p className="mb-2 font-mono text-xs uppercase tracking-[0.18em] text-ink-500">Drugs running now</p>
+            <div className="flex flex-wrap gap-2">
+              {info.drugs.map((d) => (
+                <Chip key={d}>{d}</Chip>
+              ))}
+            </div>
+            <div className="mt-4">
+              <Button size="sm" onClick={() => setPlaying((p) => !p)}>
+                {playing ? '❚❚ Pause journey' : '▶ Play journey'}
+              </Button>
+            </div>
+            <p className="mt-3 text-sm leading-relaxed text-ink-700">
+              Three things, always, at once: the patient must not feel, must not move, and must
+              not remember — and the breathing and blood pressure must stay safe while all three
+              happen. That is the whole job, and the monitor is how it is watched, second by second.
+            </p>
+          </div>
+        </div>
+      }
+    />
+  )
+}

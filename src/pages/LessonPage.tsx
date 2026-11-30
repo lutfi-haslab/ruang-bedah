@@ -2,7 +2,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { Badge, Button } from '../components/primitives'
 import { AnatomyFigure, Callout, OxygenLegend, SpecTable } from '../components/wiki'
 import HeartLab from '../components/HeartLab'
-import { AirwayLessonBody, AppendectomyCaseBody, BloodPressureLessonBody, BrainLessonBody, CabgLessonBody, CardiacCycleLessonBody, CholecystectomyCaseBody, ConductionLessonBody, EcgLessonBody, GasExchangeLessonBody, GiTractLessonBody, InstrumentsLessonBody, LiverLessonBody, LungsLessonBody, MusclesLessonBody, NephronLessonBody, NeuronLessonBody, SkeletonLessonBody, VesselsLessonBody } from '../components/lesson-bodies'
+import { AirwayLessonBody, AnaesthesiaLessonBody, AppendectomyCaseBody, BloodPressureLessonBody, BrainLessonBody, CabgLessonBody, CardiacCycleLessonBody, CholecystectomyCaseBody, ConductionLessonBody, EcgLessonBody, GasExchangeLessonBody, GiTractLessonBody, IncisionsLessonBody, InstrumentsLessonBody, LiverLessonBody, LungsLessonBody, MusclesLessonBody, NephronLessonBody, NeuronLessonBody, OperatingRoomLessonBody, SkeletonLessonBody, VesselsLessonBody } from '../components/lesson-bodies'
 import { EkgDivider, FlashCards, Quiz } from '../components/study-tools'
 import { Breadcrumb, badgeFor } from '../components/syllabus'
 import { getLessonBySlug, lessonNeighbors, subjectSlug } from '../data/curriculum'
@@ -137,6 +137,12 @@ function lessonBodyFor(slug: string) {
       return <CholecystectomyCaseBody />
     case 'surgical-instruments-the-tools-of-the-operation':
       return <InstrumentsLessonBody />
+    case 'the-operating-room-and-sterile-technique':
+      return <OperatingRoomLessonBody />
+    case 'incisions-sutures-and-stitches':
+      return <IncisionsLessonBody />
+    case 'anaesthesia-putting-physiology-to-sleep':
+      return <AnaesthesiaLessonBody />
     case 'the-gi-tract-end-to-end':
       return <GiTractLessonBody />
     case 'the-liver-and-gallbladder':

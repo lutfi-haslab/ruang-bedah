@@ -106,9 +106,9 @@ export const CURRICULUM: Subject[] = [
         title: 'Surgical Foundations',
         lessons: [
           L('Surgical Instruments: The Tools of the Operation', 'Interactive lab + reading', 10, 'available', '/lesson/surgical-instruments-the-tools-of-the-operation'),
-          L('The Operating Room and Sterile Technique', 'Reading', 8),
-          L('Incisions, Sutures, and Stitches', 'Reading + motion graphic', 9),
-          L('Anaesthesia: Putting Physiology to Sleep', 'Reading', 9),
+          L('The Operating Room and Sterile Technique', 'Interactive lab + reading', 8, 'available', '/lesson/the-operating-room-and-sterile-technique'),
+          L('Incisions, Sutures, and Stitches', 'Interactive lab + reading', 9, 'available', '/lesson/incisions-sutures-and-stitches'),
+          L('Anaesthesia: Putting Physiology to Sleep', 'Interactive lab + reading', 9, 'available', '/lesson/anaesthesia-putting-physiology-to-sleep'),
         ],
       },
       {

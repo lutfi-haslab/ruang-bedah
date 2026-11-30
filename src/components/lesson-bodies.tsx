@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 import { AnatomyFigure, Callout, DefinitionBox, SpecTable } from './wiki'
 import { EkgDivider, FlashCards, Quiz } from './study-tools'
 import type { FlashCardData, QuizQuestion } from './study-tools'
-import { AppendectomyCaseLab, BloodVesselLab, BrainLab, CabgLab, CardiacCycleLab, CholecystectomyCaseLab, ConductionLab, GiTractLab, InstrumentsLab } from './lesson-labs'
+import { AppendectomyCaseLab, BloodVesselLab, BrainLab, CabgLab, CardiacCycleLab, CholecystectomyCaseLab, ConductionLab, GiTractLab, IncisionsLab, InstrumentsLab, OperatingRoomLab } from './lesson-labs'
 import AirwayLabCard from './AirwayLabCard'
+import AnaesthesiaLabCard from './AnaesthesiaLabCard'
 import BloodPressureLabCard from './BloodPressureLabCard'
 import BrainLabCard from './BrainLabCard'
 import EcgLabCard from './EcgLabCard'
@@ -2762,6 +2763,578 @@ export function NephronLessonBody() {
           pressure does it for free. The real work is the taking back: glucose and salts in the
           proximal tubule, a salt gradient built by the loop of Henle, and one hormone, ADH,
           deciding at the collecting duct how much water you can afford to lose.
+        </Callout>
+      }
+    />
+  )
+}
+
+/* ------------------- The operating room and sterile technique ------------------- */
+
+/* Note: this lesson has no 3D explorer. A search of Wikimedia Commons
+ * (2026-11-28) found no openly licensed 3D model of an operating room,
+ * an operating table, or anything surgical — the Commons STL searches for
+ * "operating room", "surgery", "operating table", and "sterile" all
+ * returned zero results — so the lesson ships with its animated 2D lab
+ * only. A single instrument model would not represent the room the lesson
+ * is about, and a bad model forced in for the sake of 3D would teach the
+ * wrong thing. */
+
+export function OperatingRoomLessonBody() {
+  return (
+    <BodyShell
+      lab={<OperatingRoomLab />}
+      chapterTitle="One Room, Two Worlds — and a Line Between Them"
+      chapter={
+        <>
+          <div className="prose-wiki mt-4 max-w-3xl">
+            <p>
+              An operating room looks like one room, but it is really two worlds sharing a floor.
+              Inside the dashed green line lies the <strong>sterile field</strong> — the draped
+              patient, the instruments on the Mayo stand, and the gloved hands of the scrubbed team.
+              Outside it lies everything else: the anaesthetist at the head of the table, the
+              circulating nurse, the doors, the corridor air. The whole discipline of the operating
+              room is keeping those two worlds apart, because the patient&rsquo;s open wound has no
+              skin left to defend it — the room&rsquo;s discipline is the defence.
+            </p>
+            <p>
+              The room itself is built to help. Filtered air falls straight down over the table in
+              a <strong>laminar flow</strong>, washing skin cells and dust away from the wound
+              before they can settle. The doors stay closed once the patient is draped, because
+              every opening lets unfiltered corridor air in and breaks the pressure that keeps clean
+              air flowing out. Traffic is kept to a minimum, and nobody leans over the wound — that
+              would put a person between the clean air and the patient it is protecting.
+            </p>
+            <p>
+              The people are sorted the same way. The <strong>scrubbed team</strong> — surgeon,
+              assistant, scrub nurse — have scrubbed, gowned, and gloved, and they are sterile from
+              the chest to the waist and from the fingertips to the elbows. The{' '}
+              <strong>circulating nurse</strong> never scrubbed in: she runs the room from the
+              unsterile side, opening packs for the scrub nurse, fetching instruments, and counting
+              sponges aloud. The <strong>anaesthetist</strong> guards the airway and the
+              patient&rsquo;s physiology from behind a screen of drapes at the head of the table.
+              Each person knows which world they belong to, and the line between them is never
+              crossed casually.
+            </p>
+          </div>
+          <div className="mt-6">
+            <AnatomyFigure
+              src="/assets/refs/ref-operating-room.jpg"
+              alt="A real operating room: two surgeons and a nurse in gowns, caps, and masks performing a thoracoscopy, with the patient draped and the operating lights above"
+              caption="Real operating room reference — two surgeons and a nurse, gowned, capped, and masked, performing a thoracoscopy: the patient draped, the team in the sterile field, the lights above. Compare it with the map in the lab: the same zones, in real life."
+              credit="Photo by John Crawford, National Cancer Institute · Public domain · via Wikimedia Commons"
+            />
+          </div>
+          <div className="prose-wiki mt-6 max-w-3xl">
+            <p>
+              Sterility is not a feeling, it is a state — and it is lost in a single touch. That
+              is why the scrub is a ritual with a fixed order: <strong>scrub</strong> the hands and
+              forearms for two to five minutes, <strong>dry</strong> them with a sterile towel
+              while holding them up, <strong>gown</strong> without letting the hands leave the
+              sleeves, <strong>glove</strong> with the closed-cuff technique so bare skin never
+              touches the outside of a glove — and only then <strong>enter the field</strong>, hands
+              clasped in front, above the waist. Every step exists because a specific mistake used
+              to happen there.
+            </p>
+            <p>
+              The rule that holds it all together is the <strong>sterile box</strong>: from the
+              chest to the waist, and from the fingertips to the elbows, in front of the body. Hands
+              stay inside it, above the waist, for the whole operation. A hand that drops below the
+              waist, a glove that touches a mask, a back turned to the field — each is a break, and
+              a break means re-gloving at best and re-scrubbing at worst. Nobody in the room is
+              embarrassed to call one out; the quietest person in theatre is allowed — expected —
+              to say &ldquo;you&rsquo;re contaminated&rdquo; to the most senior surgeon there.
+            </p>
+          </div>
+          <div className="mt-6">
+            <SpecTable
+              head={['Zone or role', 'Sterile?', 'Defining rule']}
+              rows={[
+                ['Sterile field (draped patient, Mayo stand)', 'Yes', 'Only sterile items may touch it'],
+                ['Scrubbed team (surgeon, assistant, scrub nurse)', 'Yes', 'Hands in front, above the waist, inside the sterile box'],
+                ['Circulating nurse', 'No', 'Opens packs and fetches; never touches the field'],
+                ['Anaesthetist', 'No', 'Guards the airway behind the drape screen'],
+                ['Laminar airflow', 'Clean air', 'Falls over the table; never lean between it and the wound'],
+                ['Doors & traffic', 'No', 'Kept closed once draped; every opening lets microbes in'],
+              ]}
+            />
+          </div>
+          <div className="mt-6">
+            <DefinitionBox term="Aseptic technique">
+              The set of practices that keeps microbes out of the sterile field: scrubbing, gowning,
+              and gloving, sterile drapes and instruments, and the discipline of never letting
+              anything unsterile cross the line. It is distinct from <em className="latin">antisepsis</em> —
+              killing microbes on skin with soap or iodine — and from <em className="latin">sterilisation</em>,
+              killing all microbes on instruments with heat or gas. Asepsis is the behaviour; the
+              other two are the chemistry.
+            </DefinitionBox>
+          </div>
+          <div className="mt-6">
+            <Callout kind="warning">
+              This lesson teaches the concepts behind the operating room, not the practice. Scrubbing,
+              gowning, and sterile technique are learned supervised, in a real theatre, with an
+              instructor watching — never from a web page alone. The stakes are a real
+              patient&rsquo;s wound, and a break in technique is a surgical site infection waiting
+              to happen.
+            </Callout>
+          </div>
+          <div className="mt-6">
+            <Callout kind="info">
+              The word &ldquo;sterile&rdquo; has a strict meaning: free of all living microbes. A
+              gown is sterile at the front and unsterile at the back — not because the fabric
+              differs, but because the back is unwatched and therefore cannot be vouched for.
+              Sterility is as much about what you can see and guarantee as about what was
+              sterilised.
+            </Callout>
+          </div>
+        </>
+      }
+      cards={[
+        { term: 'Sterile field', latin: 'campus sterilis', back: 'The draped patient, the Mayo stand, and everything inside the dashed line. Only sterile items may touch it — one unsterile touch breaks it, not bends it.' },
+        { term: 'The sterile box', latin: 'capsa sterilis', back: 'The space from chest to waist and fingertips to elbows, in front of the body. Scrubbed hands live inside it for the whole operation — never below the waist, never behind the back.' },
+        { term: 'Laminar airflow', latin: 'fluxus laminaris', back: 'Filtered air falling straight down over the operating table, washing skin cells and dust away from the wound. Never lean over the wound — you would stand between the clean air and the patient.' },
+        { term: 'Circulating nurse', latin: 'nutrix circulans', back: 'The unsterile nurse who runs the room: she opens sterile packs for the scrub nurse, fetches instruments, counts sponges aloud, and documents — she never touches the field herself.' },
+      ]}
+      questions={[
+        {
+          q: 'The surgeon’s glove brushes their mask while adjusting it. What is the correct response?',
+          options: [
+            'Carry on — the mask is part of the sterile setup',
+            'Wipe the glove on the sterile drape to clean it',
+            'The glove is contaminated and must be changed',
+            'Spray the glove with antiseptic and continue',
+          ],
+          answer: 2,
+          why: 'The mask is wet with breath and covered in microbes from the mouth and nose. A glove that touches it is unsterile, and so is everything it touches next — it must be changed before the hand goes back to the field.',
+        },
+        {
+          q: 'Where do a scrubbed surgeon’s hands belong during the operation?',
+          options: [
+            'Resting on the Mayo stand between steps',
+            'In front of the body, above the waist, inside the sterile box',
+            'At the sides, hanging naturally, to rest the shoulders',
+            'Behind the back while listening to the anaesthetist',
+          ],
+          answer: 1,
+          why: 'The sterile box runs from chest to waist, fingertips to elbows, in front of the body. Hands below the waist or behind the back have left it — the gown there is unsterile and the air below the table is the dirtiest in the room.',
+        },
+        {
+          q: 'Why does the circulating nurse never scrub in?',
+          options: [
+            'She is not trained in surgery',
+            'Her job is the unsterile side of the room: opening packs, fetching, counting, documenting',
+            'Only doctors are allowed to be sterile',
+            'Sterile gowns do not fit over her uniform',
+          ],
+          answer: 1,
+          why: 'The room needs someone on the unsterile side. The circulating nurse opens sterile packs for the scrub nurse to take from, fetches extra instruments, and counts sponges — work that can only be done by unsterile hands.',
+        },
+      ]}
+      closing={
+        <Callout kind="key">
+          The operating room is two worlds and one line. The field, the team, and the airflow are
+          built to keep microbes out of an open wound — and the whole system rests on a piece of
+          geometry you can remember with your own body: hands in front, above the waist, until
+          the operation ends.
+        </Callout>
+      }
+    />
+  )
+}
+
+/* ------------------------- Incisions, sutures, and stitches ------------------------- */
+
+/* Note: this lesson has no 3D explorer. A search of Wikimedia Commons
+ * (2026-11-29) found no openly licensed 3D model for this topic: the
+ * `filetype:stl` searches for "suture needle", "surgical suture",
+ * "suturing", "wound", "surgical needle", "surgical instrument",
+ * "needle holder", "dermis", "epidermis", and "skin cross section" all
+ * returned 0 hits, and no Vh-m-skin.stl / Vh-f-skin.stl exists. The only
+ * skin STL on Commons is "3DPX-008679 Foot Skin Nevit Dilmen.stl" — a
+ * patient foot's outer surface, with no layers to label and nothing to do
+ * with incision or suturing technique. BodyParts3D publishes a whole-body
+ * skin surface (FJ2810), but its layers are not visible or labellable on
+ * it, so it would teach nothing about the cut. The lesson ships with its
+ * animated 2D lab only, and the lab itself zooms into the layers — which
+ * is where this lesson lives. */
+
+export function IncisionsLessonBody() {
+  return (
+    <BodyShell
+      lab={<IncisionsLab />}
+      chapterTitle="Open Cleanly, Close Gently — the Logic of the Cut and the Stitch"
+      chapter={
+        <>
+          <div className="prose-wiki mt-4 max-w-3xl">
+            <p>
+              Every operation begins with a cut and ends with stitches, and both are planned
+              before the scalpel touches skin. The surgeon does not simply cut where the
+              problem is: she cuts along <strong>Langer&rsquo;s lines</strong> — the direction
+              the skin&rsquo;s collagen fibres run — because a cut parallel to those lines
+              falls closed on its own and heals into a thin scar, while a cut across them
+              gapes open and heals wide. On the face the lines follow the wrinkles; on the
+              limbs they run lengthwise. The first decision of surgery is a piece of
+              geometry, made with a pen on the skin before anything is cut.
+            </p>
+            <p>
+              The cut itself is a journey through layers, and each layer behaves differently.
+              The <strong>epidermis</strong> is paper-thin and has no blood vessels: a cut
+              that stays inside it does not bleed. The <strong>dermis</strong> is the tough,
+              living layer — collagen for strength, vessels that bleed, nerves that feel.
+              Below it lies <strong>fat</strong>, soft and nearly bloodless, and below that
+              the <strong>fascia</strong>, a sheet so strong that deep stitches anchor to
+              it. A good incision knows exactly which layer it is in at every moment, and
+              a good closure rebuilds them one by one, leaving no empty space behind —
+              because an empty space fills with blood or fluid, and fluid is where
+              infection starts.
+            </p>
+            <p>
+              Suturing is the same discipline in reverse. The needle is curved because the
+              hand turns, it does not push straight: the surgeon follows the arc, biting
+              the <strong>dermis</strong> on both sides of the wound — never the epidermis
+              alone, which tears — and taking equal bites so the edges meet level. The
+              knot is tied flat and off to one side, never on top of the healing edges.
+              And the tension is the whole art: tight enough that the edges touch, loose
+              enough that blood still reaches them. A stitch pulled too tight strangles
+              the tissue it was meant to save — the edges turn white, then black — while
+              a stitch left too loose lets the wound gape, and a gaping wound heals
+              slowly, if it heals at all.
+            </p>
+          </div>
+          <div className="mt-6">
+            <AnatomyFigure
+              src="/assets/refs/ref-skin-openstax.jpg"
+              alt="The structure of the skin: epidermis on top, dermis with hair follicles, glands and vessels beneath it, and hypodermis (subcutaneous fat) below"
+              caption="Real anatomy reference — the skin as a textbook draws it: the thin epidermis on top, the dermis with its hair follicles, sweat glands and vessels beneath it, and the fatty hypodermis below. The lab above cuts through exactly these layers — and the stitch must bite the dermis, the only layer strong enough to hold it."
+              credit="OpenStax College, Anatomy & Physiology, Figure 5.1 · CC BY 3.0 · via Wikimedia Commons"
+            />
+          </div>
+          <div className="prose-wiki mt-6 max-w-3xl">
+            <p>
+              What the stitch is made of matters as much as how it is tied. Some threads
+              are <strong>absorbable</strong> — the body dissolves them over days or weeks,
+              so they are used deep inside, where nobody can take them out. Others are{' '}
+              <strong>non-absorbable</strong> — nylon or polypropylene — and stay until
+              someone removes them: about five to seven days on the face, where the blood
+              supply is rich and healing is fast, seven to ten days on the trunk and
+              limbs, and longer over a joint, where every movement tugs the wound open.
+              A stitch left in too long leaves track marks — the little cross-hatch scars
+              that say the thread stayed past its welcome.
+            </p>
+            <p>
+              Then the wound heals in three overlapping phases, and the scar is the
+              receipt. First <strong>inflammation</strong>: blood clots, white cells clean
+              the wound, and the edges swell and redden for a few days. Then{' '}
+              <strong>proliferation</strong>: new vessels and collagen fill the gap, and
+              the surface re-epithelialises — the wound closes. Then{' '}
+              <strong>remodelling</strong>, which takes months: the collagen reorganises
+              along the lines of tension, and the scar fades and flattens. A scar never
+              regains the full strength of uninjured skin — about 80% at best — which is
+              why a surgeon&rsquo;s real product is not the stitch, but the scar that
+              remains after it is gone.
+            </p>
+          </div>
+          <div className="mt-6">
+            <SpecTable
+              head={['Layer the cut crosses', 'What happens', 'What the closure must do']}
+              rows={[
+                ['Epidermis', 'No bleeding — no vessels; stings only via the nerves below', 'Edges must meet exactly, or the scar steps'],
+                ['Dermis', 'Bleeds; this is the strong layer', 'The stitch must bite here — it is what holds'],
+                ['Subcutaneous fat', 'Little bleeding; leaves a space if not closed', 'Close layer by layer — no dead space for fluid to collect'],
+                ['Fascia', 'Tough, nearly bloodless sheet', 'Deep stitches anchor here for strength'],
+                ['Muscle', 'Bleeds freely; cut across, it loses function', 'Split along the fibres instead of cutting across them'],
+              ]}
+            />
+          </div>
+          <div className="mt-6">
+            <DefinitionBox term="Langer's lines">
+              The lines along which the skin&rsquo;s collagen fibres run — the direction of
+              least tension. An incision made parallel to them falls closed on its own
+              and heals into a narrow scar; one made across them gapes and heals wide.
+              Named after the Austrian anatomist Karl Langer, who mapped them in 1861 by
+              puncturing cadaver skin with a round awl and watching the holes stretch
+              into slits along the fibre direction.
+            </DefinitionBox>
+          </div>
+          <div className="mt-6">
+            <SpecTable
+              head={['Stitch pattern', 'How it works', 'When it is chosen']}
+              rows={[
+                ['Simple interrupted', 'One stitch, one knot, repeated down the wound', 'Most wounds — each stitch stands alone if one fails'],
+                ['Continuous (running)', 'One thread zig-zagging with a knot at each end', 'Long, straight wounds — fast and evenly tensioned'],
+                ['Vertical mattress', 'A wide deep bite, then a narrow shallow one', 'Thick skin that must heal with its edges everted, not inverted'],
+              ]}
+            />
+          </div>
+          <div className="mt-6">
+            <Callout kind="warning">
+              This lesson teaches the concepts behind incisions and sutures, not the
+              practice. Cutting skin and placing stitches are learned supervised, on
+              models and then on real patients with an instructor watching — never from
+              a web page alone. The stakes are a real person&rsquo;s wound, and a badly
+              placed stitch is an infection or a scar that lasts a lifetime.
+            </Callout>
+          </div>
+          <div className="mt-6">
+            <Callout kind="info">
+              A scar&rsquo;s final strength is about 80% of uninjured skin — and that
+              takes a year or more of remodelling to reach. This is why surgeons protect
+              a fresh wound from tension for weeks after the stitches come out: the
+              thread is gone, but the scar is still earning its strength.
+            </Callout>
+          </div>
+        </>
+      }
+      cards={[
+        { term: "Langer's lines", latin: 'lineae Langeri', back: 'The direction the skin’s collagen fibres run. Cut parallel to them and the wound falls closed and heals narrow; cut across them and it gapes and heals wide. The first decision of surgery is geometry, drawn on the skin with a pen.' },
+        { term: 'Dermis', latin: 'dermis · corium', back: 'The tough, living layer under the epidermis: collagen for strength, vessels that bleed, nerves that feel. A suture must bite the dermis — a stitch in the epidermis alone tears straight out.' },
+        { term: 'Simple interrupted suture', latin: 'sutura interrupta', back: 'One stitch, one knot, repeated down the wound. Each stitch stands alone, so if one fails the rest still hold — the most common pattern, and the most forgiving to learn.' },
+        { term: 'Absorbable suture', latin: 'sutura absorbilis', back: 'A thread the body dissolves over days or weeks, used deep inside where nobody can take it out. Non-absorbable threads — nylon, polypropylene — stay until someone removes them, about 5–7 days on the face and 7–10 days on the trunk and limbs.' },
+      ]}
+      questions={[
+        {
+          q: 'A surgeon plans an incision on the forearm. Why does she draw it along Langer’s lines rather than across them?',
+          options: [
+            'The lines mark where the nerves run, so cutting along them avoids numbness',
+            'A cut parallel to the lines falls closed on its own and heals into a narrow scar',
+            'The lines are where the skin is thinnest, so the cut bleeds less',
+            'Cutting along the lines means the scar will match the bone underneath',
+          ],
+          answer: 1,
+          why: 'Langer’s lines follow the direction of the skin’s collagen fibres — the direction of least tension. A cut along them is pulled closed by the skin itself; a cut across them is pulled open, and heals into a wide scar.',
+        },
+        {
+          q: 'The stitch is pulled so tight that the skin edges turn white. What is wrong?',
+          options: [
+            'Nothing — white edges mean the wound is sealed against infection',
+            'The thread is the wrong colour and should be changed',
+            'The stitch is strangulating the tissue: blood cannot reach the edges, so they will not heal',
+            'The knot is too small and needs another throw',
+          ],
+          answer: 2,
+          why: 'White edges mean the blood has been squeezed out of them. A stitch must approximate the edges — bring them just together — not strangle them. Ischaemic edges die instead of healing, and a dead edge is an open door for infection.',
+        },
+        {
+          q: 'Why must a suture bite the dermis, not just the epidermis?',
+          options: [
+            'The epidermis is too deep for the needle to reach',
+            'The dermis is where the collagen is — it is the only layer strong enough to hold a stitch',
+            'Stitches in the epidermis dissolve too quickly',
+            'The epidermis has no nerves, so the patient cannot feel the stitch',
+          ],
+          answer: 1,
+          why: 'The epidermis is a thin sheet of cells with no structural strength; a stitch through it alone tears out under the slightest tension. The dermis is dense collagen — the skin’s structural layer — so the needle must bite deep enough to grip it.',
+        },
+      ]}
+      closing={
+        <Callout kind="key">
+          A good operation is two promises: a cut that respects the layers it crosses,
+          and a stitch that brings the edges together without strangling them. The
+          scar that remains is the receipt — narrow when the cut followed the
+          skin&rsquo;s own lines, and flat when the stitch held just tight enough.
+        </Callout>
+      }
+    />
+  )
+}
+
+/* ------------------------- Anaesthesia: putting physiology to sleep ------------------------- */
+
+/* Note: this lesson's 3D explorer reuses the Brain lesson's mesh
+ * (brain.glb — Nevit Dilmen, CC BY-SA 3.0) with anaesthesia-mapped
+ * labels, following the ECG and Gas Exchange precedent: the brain is the
+ * organ anaesthesia acts on, and no separate anaesthesia-machine STL
+ * exists on Wikimedia Commons (searched `filetype:stl` for "anesthesia",
+ * "anaesthesia", "anesthesia machine", "laryngoscope", "endotracheal",
+ * and "brainstem" — 0 hits each, verified 2026-11-30). The caption says
+ * honestly that the thalamus, the reticular activating system and the
+ * receptors themselves lie inside the brain and are not visible on the
+ * external surface; the 2D monitor lab shows what happens inside. */
+
+export function AnaesthesiaLessonBody() {
+  return (
+    <BodyShell
+      lab={<AnaesthesiaLabCard />}
+      chapterTitle="Putting Physiology to Sleep — How Anaesthesia Switches Consciousness Off, and Back On Again"
+      chapter={
+        <>
+          <div className="prose-wiki mt-4 max-w-3xl">
+            <p>
+              General anaesthesia is the most extraordinary routine in medicine: a
+              person is made unconscious, unfeeling, and unmoving — and then brought
+              back, on purpose, a few hours later. It is not sleep. A sleeping person
+              wakes when you shake them; an anaesthetised person does not, because
+              the drugs have switched off the brain&rsquo;s ability to be woken. And
+              unlike sleep, it is fully reversible and fully controlled: the
+              anaesthetist chooses the depth, watches it second by second on the
+              monitor, and reverses it at the end. The first public demonstration
+              was ether in Boston in 1846; before that, surgery meant holding a
+              conscious patient down.
+            </p>
+            <p>
+              The drugs work by turning the brain&rsquo;s own brakes up. Most general
+              anaesthetics — propofol given through a vein, sevoflurane breathed in
+              as a gas — boost <strong>GABA</strong>, the brain&rsquo;s main inhibitory
+              signal, the chemical that tells neurons to quiet down. Quieted enough,
+              the cortex stops producing awareness, the <strong>thalamus</strong> —
+              the relay station that forwards sensation to the cortex — stops
+              forwarding, and the <strong>reticular activating system</strong> in the
+              brainstem, the switch that keeps us awake, is switched off. The
+              regions do not just go quiet individually: they stop talking to each
+              other. That breakdown of communication between brain regions is, as
+              far as we can tell, what unconsciousness actually is.
+            </p>
+            <p>
+              But unconsciousness alone is not enough for surgery. Three more things
+              are needed, and the anaesthetist provides each one separately. Pain
+              signals are blocked with an <strong>opioid</strong> such as fentanyl —
+              the brain may be asleep, but the spinal cord still receives the cut,
+              and without analgesia the body still reacts with surging heart rate and
+              blood pressure. Movement is prevented with a <strong>muscle
+              relaxant</strong> such as rocuronium, which blocks the junction where
+              nerves meet muscle — so completely that the patient cannot breathe,
+              which is why a ventilator takes over the breathing and the anaesthetist
+              watches the exhaled carbon dioxide on the monitor. And memory is
+              prevented by the anaesthetic itself: the patient must wake with no
+              memory of the operation at all.
+            </p>
+          </div>
+          <div className="mt-6">
+            <AnatomyFigure
+              src="/assets/refs/ref-anaesthesia-machine.jpg"
+              alt="A modern anaesthesia workstation: the machine that delivers anaesthetic gas and oxygen, monitors the patient, and ventilates their lungs during surgery"
+              caption="Real anatomy reference — the anaesthesia workstation, the machine at the head of the operating table. It mixes oxygen with anaesthetic gas, ventilates the patient's lungs, and watches the heart, blood pressure, oxygen, and exhaled carbon dioxide — the same numbers the lab's monitor shows. The anaesthetist stands here for the whole operation, titrating the drugs to the person in front of them."
+              credit="Photo by DiverDave · CC BY-SA 3.0 · via Wikimedia Commons"
+            />
+          </div>
+          <div className="prose-wiki mt-6 max-w-3xl">
+            <p>
+              The operation runs in three acts. <strong>Induction</strong> is the
+              going-under: propofol through the vein, seconds to work, the patient
+              drifting off mid-sentence. <strong>Maintenance</strong> is the long
+              middle: sevoflurane gas keeps the depth steady, the relaxant keeps
+              the body still, the ventilator breathes, and the anaesthetist&rsquo;s
+              eyes rarely leave the monitor — heart rate, blood pressure, oxygen
+              saturation, exhaled carbon dioxide, and the depth index (BIS), held
+              in its target band of 40 to 60. <strong>Emergence</strong> is the
+              waking: the gas is switched off, the relaxant is reversed, the drugs
+              wash out through the lungs and the liver, and the patient opens
+              their eyes in recovery, usually remembering nothing after the mask.
+            </p>
+            <p>
+              It is remarkably safe — and the safety is the monitoring, not the
+              drugs. Accidental awareness during general anaesthesia, waking up
+              during the operation, happens in roughly 1 in 19,000 anaesthetics,
+              and the monitor is what keeps it that rare: a rising depth index or
+              a climbing heart rate is the early warning that the patient is
+              getting light, long before they could ever wake. The commonest
+              complaints afterwards are far more ordinary — nausea, a sore throat
+              from the breathing tube, grogginess — and the anaesthetist&rsquo;s job
+              does not end when the patient wakes: they stay responsible until
+              the patient is safely awake, breathing well, and out of pain.
+            </p>
+          </div>
+          <div className="mt-6">
+            <SpecTable
+              head={['Drug', 'Given how', 'What it does']}
+              rows={[
+                ['Propofol', 'Into a vein (IV bolus)', 'Switches consciousness off in seconds — the induction drug; also drops the blood pressure, which the anaesthetist expects'],
+                ['Sevoflurane', 'Breathed in as a gas', 'Keeps the patient asleep for the whole operation; switched off to wake them, and breathed straight back out'],
+                ['Fentanyl', 'Into a vein (opioid)', 'Blocks pain — the spinal cord still receives the cut, so analgesia is given even though the patient is unconscious'],
+                ['Rocuronium', 'Into a vein (muscle relaxant)', 'Blocks the nerve–muscle junction so the patient cannot move — including the breathing muscles, so a ventilator takes over'],
+              ]}
+            />
+          </div>
+          <div className="mt-6">
+            <DefinitionBox term="General anaesthesia">
+              A reversible, drug-induced state with four parts: unconsciousness (no
+              awareness), amnesia (no memory of the operation), analgesia (no pain),
+              and muscle relaxation (no movement). It is not sleep — a sleeping
+              person can be woken by a shake, an anaesthetised person cannot — and
+              it is given only with full monitoring of the heart, blood pressure,
+              oxygen, and breathing, because the same drugs that switch off
+              consciousness also switch off the drive to breathe.
+            </DefinitionBox>
+          </div>
+          <div className="mt-6">
+            <SpecTable
+              head={['Phase', 'What the patient experiences', 'What the anaesthetist watches']}
+              rows={[
+                ['Induction', 'Drifting off mid-sentence; nothing after the mask', 'Blood pressure dipping from propofol; the airway, as the breathing tube goes in'],
+                ['Maintenance', 'Nothing — no awareness, no memory, no pain', 'Depth (BIS 40–60), heart rate, blood pressure, oxygen, exhaled CO₂'],
+                ['Emergence', 'Waking in recovery, groggy, usually remembering nothing', 'Breathing returning on its own; the tube coming out only once the patient can protect their airway'],
+              ]}
+            />
+          </div>
+          <div className="mt-6">
+            <Callout kind="warning">
+              This lesson teaches the concepts behind anaesthesia, not the practice.
+              Anaesthesia is given only by trained professionals, with monitoring,
+              oxygen, and resuscitation equipment at hand — the drugs that switch
+              off consciousness also switch off breathing, and the margin between
+              asleep and dangerously deep is measured in minutes and milligrams.
+              Decisions about anaesthesia belong to clinicians, never to a web page.
+            </Callout>
+          </div>
+          <div className="mt-6">
+            <Callout kind="info">
+              The depth of anaesthesia is measured, not guessed: the BIS index
+              (bispectral index) turns the brain&rsquo;s electrical activity into a
+              number from 0 to 100 — 90 to 100 is awake, 40 to 60 is the target
+              band for surgery, below 40 is deeper than needed. Accidental
+              awareness during general anaesthesia is rare, about 1 in 19,000
+              anaesthetics (NAP5, UK), and the monitor is what keeps it that rare.
+            </Callout>
+          </div>
+        </>
+      }
+      cards={[
+        { term: 'General anaesthesia', latin: 'anaesthesia generalis', back: 'A reversible, drug-induced state: no awareness, no memory of the operation, no pain, no movement. It is not sleep — a sleeping person wakes when shaken, an anaesthetised person does not — and it is given only with full monitoring, because the same drugs also switch off breathing.' },
+        { term: 'Propofol', latin: 'propofolum', back: 'The milky-white drug given through a vein to put a patient under: it switches consciousness off in seconds by boosting GABA, the brain’s inhibitory signal. It also relaxes the blood vessels, so blood pressure dips — the anaesthetist expects it and watches for it.' },
+        { term: 'BIS', latin: 'bispectral index', back: 'A number from 0 to 100 that turns the brain’s electrical activity (the EEG) into a depth reading: 90–100 is awake, 40–60 is the target band for surgery, below 40 is deeper than needed. It is the anaesthetist’s early warning that a patient is getting light.' },
+        { term: 'Muscle relaxant', latin: 'relaxans musculorum', back: 'A drug such as rocuronium that blocks the junction where nerves meet muscle, so the patient cannot move at all — including the diaphragm and breathing muscles. That is why a ventilator breathes for the patient during surgery, and why the relaxant is reversed before waking.' },
+      ]}
+      questions={[
+        {
+          q: 'Why is general anaesthesia not the same as sleep?',
+          options: [
+            'Sleep is deeper than anaesthesia, so it is harder to wake from',
+            'A sleeping person wakes when shaken; an anaesthetised person cannot be woken, because the drugs have switched off the brain’s ability to be woken',
+            'Anaesthesia only affects the muscles, while sleep affects the brain',
+            'There is no difference — anaesthesia is just medically induced sleep',
+          ],
+          answer: 1,
+          why: 'Sleep is a reversible state the brain enters and leaves on its own; a shake or a loud noise wakes a sleeper. Anaesthesia switches off the brainstem’s arousal system and breaks communication between brain regions, so no stimulus wakes the patient — only the drugs wearing off does.',
+        },
+        {
+          q: 'The monitor shows a BIS of 48 during surgery. What does that mean?',
+          options: [
+            'The patient is awake and aware of the operation',
+            'The patient is in the target band for surgical anaesthesia — deep enough for no awareness, light enough not to over-suppress the body',
+            'The patient is dangerously deep and must be woken immediately',
+            'The monitor has failed and the number cannot be trusted',
+          ],
+          answer: 1,
+          why: 'BIS runs 0–100: 90–100 is awake, 40–60 is the target band for surgery, below 40 is deeper than needed. At 48 the patient is asleep with no awareness and no memory, while the heart and blood pressure are not over-suppressed — exactly where the anaesthetist wants them.',
+        },
+        {
+          q: 'A muscle relaxant such as rocuronium is given during surgery. Why must a ventilator breathe for the patient?',
+          options: [
+            'The relaxant puts the patient to sleep, and sleeping people stop breathing',
+            'The relaxant blocks the nerve–muscle junction everywhere — including the diaphragm and breathing muscles — so the patient cannot breathe on their own',
+            'The ventilator is needed to deliver the sevoflurane gas, and breathing is a side effect',
+            'The relaxant makes the lungs collapse, so air must be forced in',
+          ],
+          answer: 1,
+          why: 'Muscle relaxants block the junction where motor nerves meet muscle fibres, all over the body — not just the arms and legs. The diaphragm is a muscle too, so once it is relaxed the patient cannot draw a breath, and the ventilator takes over until the relaxant is reversed.',
+        },
+      ]}
+      closing={
+        <Callout kind="key">
+          Anaesthesia is three promises kept at once: the patient feels nothing,
+          moves nothing, and remembers nothing — while the breathing and the blood
+          pressure stay safe. The drugs make the promises; the monitor, and the
+          anaesthetist watching it, keep them.
         </Callout>
       }
     />
