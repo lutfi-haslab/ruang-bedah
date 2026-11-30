@@ -7215,3 +7215,250 @@ export function AnaesthesiaLab({ bare = false }: { bare?: boolean }) {
     />
   )
 }
+
+/* ================== Valve replacement: one-way gate, swapped ================== */
+
+type ValveMode = 'healthy' | 'stenotic' | 'replaced' | 'empty'
+
+const VALVE_MODES: Record<
+  ValveMode,
+  { label: string; gradient: string; flow: number; note: string }
+> = {
+  healthy: {
+    label: 'Healthy valve',
+    gradient: '4 mmHg',
+    flow: 100,
+    note: 'Three thin cusps swing wide open with each beat — a one-way gate, not a pump. The ventricle barely notices the valve is there.',
+  },
+  stenotic: {
+    label: 'Stenotic valve',
+    gradient: '48 mmHg',
+    flow: 55,
+    note: 'The stiff, calcified cusps barely part. The ventricle pushes blood through a keyhole — and its muscle thickens to cope with the load.',
+  },
+  replaced: {
+    label: 'Replaced — mechanical',
+    gradient: '9 mmHg',
+    flow: 97,
+    note: 'Two carbon discs tilt open and snap shut — a faint click the patient may hear. The gradient is back to single figures.',
+  },
+  empty: {
+    label: 'Valve removed',
+    gradient: '—',
+    flow: 0,
+    note: 'The cusps are gone; only the fibrous ring — the annulus — remains, measured and waiting for its replacement.',
+  },
+}
+
+const VALVE_STEPS: { title: string; text: string }[] = [
+  {
+    title: 'The diseased valve',
+    text: 'Aortic stenosis: years of wear have stiffened the three cusps and crusted them with calcium. They barely open — the heart must push blood through a keyhole, and the pressure gradient across the valve climbs.',
+  },
+  {
+    title: 'Cut the old valve out',
+    text: 'On the heart–lung machine, the surgeon opens the aorta and excises the three stiff cusps, leaving the fibrous ring — the annulus — behind. The ring is measured with a sizer: 23 mm decides the size of the new valve.',
+  },
+  {
+    title: 'Sew in the new valve',
+    text: 'A mechanical bileaflet valve is lowered into the annulus and sewn in with pledgeted sutures — stitches backed by small felt pads so they cannot tear through the tissue. Two carbon discs will do the opening and closing from now on.',
+  },
+  {
+    title: 'Restart the heart, test the seal',
+    text: 'The aorta is closed, the heart is restarted, and the echo probe checks the new valve: do the discs open fully, is the gradient low, is there any leak around the sewing ring? If all three answers are yes, the chest is closed.',
+  },
+]
+
+const VALVE_FLOW_PATH = 'M500 545 L500 70'
+
+export function ValveLab({ bare = false }: { bare?: boolean }) {
+  const [mode, setMode] = useState<ValveMode>('stenotic')
+  const [step, setStep] = useState(0)
+  const [playing, setPlaying] = useState(true)
+  const [phase, setPhase] = useState(0)
+  const info = VALVE_MODES[mode]
+
+  useEffect(() => {
+    if (!playing) return
+    const t = setInterval(() => setPhase((p) => (p + 0.05 / 0.857) % 1), 50)
+    return () => clearInterval(t)
+  }, [playing])
+
+  /* Leaflet opening: swings open through systole (first 35% of the beat),
+     then closes for diastole — the gate only opens while blood is leaving. */
+  const open = phase < 0.35 ? Math.sin((phase / 0.35) * Math.PI) : 0
+  const maxAngle = mode === 'healthy' ? 110 : mode === 'stenotic' ? 22 : 78
+  const leafAngle = open * maxAngle
+  const discAngle = open * 78
+
+  const pickStep = (i: number) => {
+    setStep(i)
+    if (i === 0) setMode('stenotic')
+    if (i === 1) setMode('empty')
+    if (i === 2) setMode('replaced')
+    if (i === 3) {
+      setMode('replaced')
+      setPlaying(true)
+    }
+  }
+
+  const pickMode = (m: ValveMode) => {
+    setMode(m)
+    /* The toggle is a comparison control: it highlights the operation step
+       the valve belongs to — or none, for the healthy baseline. */
+    setStep(m === 'stenotic' ? 0 : m === 'replaced' ? 2 : -1)
+  }
+
+  const flowDot = (begin: number, dur: string) => (
+    <circle r={10} fill="#FFD9D3" stroke="#fff" strokeWidth={2} opacity={open > 0.05 ? 0.95 : 0.12}>
+      {playing && <animateMotion dur={dur} begin={`${begin}s`} repeatCount="indefinite" path={VALVE_FLOW_PATH} />}
+    </circle>
+  )
+
+  return (
+    <LabShell
+      bare={bare}
+      diagram={
+        <svg viewBox="0 0 1000 560" className="w-full" role="img" aria-label="Animated cross-section of the aortic valve: leaflets opening and closing with each heartbeat, healthy, stenotic, and replaced">
+          {/* Aorta above the valve */}
+          <rect x={400} y={40} width={200} height={340} rx={12} fill="#FBE9E4" stroke="#C7433B" strokeWidth={3} />
+          <text x={636} y={96} fontSize={19} fontWeight={700} fill="#B93327">Aorta</text>
+          <path d="M632 102 C660 112 682 122 700 138" stroke="#B93327" strokeWidth={2.5} fill="none" />
+
+          {/* Left ventricle below the valve */}
+          <path d="M340 400 L660 400 C660 500 600 545 500 545 C400 545 340 500 340 400 Z" fill="#C7433B" opacity={0.92} />
+          <text x={120} y={500} fontSize={19} fontWeight={700} fill="#7E1F1A">Left ventricle</text>
+          <path d="M292 494 C320 490 344 482 362 470" stroke="#7E1F1A" strokeWidth={2.5} fill="none" />
+
+          {/* Annulus — the fibrous ring the valve is sewn to */}
+          <rect x={380} y={378} width={240} height={18} rx={9} fill="#7E1F1A" />
+          <text x={660} y={398} fontSize={18} fontWeight={700} fill="#7E1F1A">Annulus</text>
+          <path d="M656 392 C640 390 630 390 620 390" stroke="#7E1F1A" strokeWidth={2.5} fill="none" />
+
+          {/* Native leaflets: healthy or stenotic */}
+          {(mode === 'healthy' || mode === 'stenotic') && (
+            <g>
+              <g transform={`rotate(${-leafAngle} 405 392)`}>
+                <path d="M405 392 Q440 430 470 455" fill="none" stroke="#7E1F1A" strokeWidth={mode === 'stenotic' ? 24 : 20} strokeLinecap="round" />
+                <path d="M405 392 Q440 430 470 455" fill="none" stroke="#E2604F" strokeWidth={mode === 'stenotic' ? 13 : 11} strokeLinecap="round" />
+              </g>
+              <g transform={`rotate(${leafAngle} 595 392)`}>
+                <path d="M595 392 Q560 430 530 455" fill="none" stroke="#7E1F1A" strokeWidth={mode === 'stenotic' ? 24 : 20} strokeLinecap="round" />
+                <path d="M595 392 Q560 430 530 455" fill="none" stroke="#E2604F" strokeWidth={mode === 'stenotic' ? 13 : 11} strokeLinecap="round" />
+              </g>
+              {mode === 'stenotic' && (
+                <g fill="#F2C14E" stroke="#B45309" strokeWidth={2.5}>
+                  <circle cx={420} cy={410} r={11} />
+                  <circle cx={448} cy={440} r={9} />
+                  <circle cx={580} cy={410} r={11} />
+                  <circle cx={552} cy={440} r={9} />
+                </g>
+              )}
+              <text x={118} y={330} fontSize={18} fontWeight={700} fill={mode === 'stenotic' ? '#B45309' : '#7E1F1A'}>
+                {mode === 'stenotic' ? 'Calcified cusp' : 'Cusp (leaflet)'}
+              </text>
+              <path d="M292 336 C330 348 372 366 398 384" stroke={mode === 'stenotic' ? '#B45309' : '#7E1F1A'} strokeWidth={2.5} fill="none" />
+            </g>
+          )}
+
+          {/* Mechanical bileaflet valve: two tilting carbon discs */}
+          {mode === 'replaced' && (
+            <g>
+              <rect x={392} y={376} width={216} height={22} rx={11} fill="#43536A" />
+              <g transform={`rotate(${-discAngle} 452 388)`}>
+                <rect x={409} y={381} width={86} height={14} rx={7} fill="#8FA0AE" stroke="#43536A" strokeWidth={2} />
+              </g>
+              <g transform={`rotate(${discAngle} 548 388)`}>
+                <rect x={505} y={381} width={86} height={14} rx={7} fill="#8FA0AE" stroke="#43536A" strokeWidth={2} />
+              </g>
+              <circle cx={500} cy={388} r={7} fill="#43536A" />
+              <text x={700} y={330} fontSize={18} fontWeight={700} fill="#43536A">Mechanical valve</text>
+              <path d="M696 336 C660 350 620 366 596 378" stroke="#43536A" strokeWidth={2.5} fill="none" />
+              <text x={700} y={356} fontSize={15} fill="#43536A">two tilting discs</text>
+            </g>
+          )}
+
+          {/* Empty annulus: valve cut out, ring measured */}
+          {mode === 'empty' && (
+            <g>
+              <ellipse cx={500} cy={388} rx={104} ry={14} fill="none" stroke="#B45309" strokeWidth={3} strokeDasharray="10 8" />
+              <text x={500} y={330} textAnchor="middle" fontSize={17} fontWeight={700} fill="#B45309">
+                Annulus measured: Ø 23 mm
+              </text>
+            </g>
+          )}
+
+          {/* Blood flow through the open gate */}
+          {mode !== 'empty' && flowDot(-0.2, mode === 'stenotic' ? '2.6s' : '1.4s')}
+          {mode !== 'empty' && flowDot(-0.9, mode === 'stenotic' ? '2.6s' : '1.4s')}
+          {mode === 'healthy' && flowDot(-1.5, '1.4s')}
+
+          <text x={500} y={552} textAnchor="middle" fontSize={16} fill={mode === 'stenotic' ? '#B45309' : mode === 'empty' ? '#B45309' : '#23805A'}>
+            {mode === 'healthy' && 'The gate swings wide — blood leaves the ventricle without a fight'}
+            {mode === 'stenotic' && 'The gate barely opens — the ventricle pushes against a 48 mmHg gradient'}
+            {mode === 'replaced' && 'The discs tilt open with each beat — flow is restored, gradient 9 mmHg'}
+            {mode === 'empty' && 'No gate at all — blood would fall straight back without a valve here'}
+          </text>
+        </svg>
+      }
+      panel={
+        <div>
+          <div className="grid grid-cols-3 gap-1 rounded-full bg-sand p-1" role="tablist" aria-label="Valve state">
+            {(['healthy', 'stenotic', 'replaced'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => pickMode(m)}
+                aria-pressed={mode === m}
+                className={`rounded-full px-2 py-2 font-display text-[0.85rem] font-bold transition-colors ${
+                  mode === m
+                    ? m === 'stenotic'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'bg-primary-600 text-white shadow-sm'
+                    : 'text-ink-700 hover:text-ink-950'
+                }`}
+              >
+                {VALVE_MODES[m].label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-6 grid gap-4">
+            <Meter label="Forward flow through the valve" value={info.flow} tone={info.flow >= 90 ? 'bg-success-500' : info.flow > 0 ? 'bg-amber-500' : 'bg-arterial-500'} />
+            <div>
+              <div className="flex items-baseline justify-between font-mono text-xs text-ink-500">
+                <span>Pressure gradient across the valve</span>
+                <span>{info.gradient}</span>
+              </div>
+              <p className="mt-2 text-sm text-ink-500">{info.note}</p>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-2">
+            {VALVE_STEPS.map((s, i) => (
+              <button
+                key={s.title}
+                onClick={() => pickStep(i)}
+                aria-pressed={step === i}
+                className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+                  step === i ? 'border-primary-600 bg-primary-50' : 'border-line bg-surface hover:border-primary-600/40'
+                }`}
+              >
+                <span className="font-display text-[0.95rem] font-bold text-ink-950">
+                  <span className="mr-2 font-mono text-sm text-arterial-500">{i + 1}</span>
+                  {s.title}
+                </span>
+                {step === i && <span className="mt-1 block text-sm leading-relaxed text-ink-700">{s.text}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-5">
+            <Button size="sm" variant="secondary" onClick={() => setPlaying((p) => !p)}>
+              {playing ? '❚❚ Pause heartbeat' : '▶ Play heartbeat'}
+            </Button>
+          </div>
+        </div>
+      }
+    />
+  )
+}

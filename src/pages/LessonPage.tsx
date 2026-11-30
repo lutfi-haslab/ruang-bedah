@@ -2,7 +2,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { Badge, Button } from '../components/primitives'
 import { AnatomyFigure, Callout, OxygenLegend, SpecTable } from '../components/wiki'
 import HeartLab from '../components/HeartLab'
-import { AirwayLessonBody, AnaesthesiaLessonBody, AppendectomyCaseBody, BloodPressureLessonBody, BrainLessonBody, CabgLessonBody, CardiacCycleLessonBody, CholecystectomyCaseBody, ConductionLessonBody, EcgLessonBody, GasExchangeLessonBody, GiTractLessonBody, IncisionsLessonBody, InstrumentsLessonBody, LiverLessonBody, LungsLessonBody, MusclesLessonBody, NephronLessonBody, NeuronLessonBody, OperatingRoomLessonBody, SkeletonLessonBody, VesselsLessonBody } from '../components/lesson-bodies'
+import { AirwayLessonBody, AnaesthesiaLessonBody, AppendectomyCaseBody, BloodPressureLessonBody, BrainLessonBody, CabgLessonBody, CardiacCycleLessonBody, CholecystectomyCaseBody, ConductionLessonBody, EcgLessonBody, GasExchangeLessonBody, GiTractLessonBody, IncisionsLessonBody, InstrumentsLessonBody, LiverLessonBody, LungsLessonBody, MusclesLessonBody, NephronLessonBody, NeuronLessonBody, OperatingRoomLessonBody, SkeletonLessonBody, ValveLessonBody, VesselsLessonBody } from '../components/lesson-bodies'
 import { EkgDivider, FlashCards, Quiz } from '../components/study-tools'
 import { Breadcrumb, badgeFor } from '../components/syllabus'
 import { getLessonBySlug, lessonNeighbors, subjectSlug } from '../data/curriculum'
@@ -163,6 +163,8 @@ function lessonBodyFor(slug: string) {
       return <GasExchangeLessonBody />
     case 'the-nephron-filtering-the-blood':
       return <NephronLessonBody />
+    case 'valve-replacement-swapping-a-one-way-gate':
+      return <ValveLessonBody />
     default:
       return null
   }

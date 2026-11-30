@@ -15,6 +15,7 @@ import MuscleLabCard from './MuscleLabCard'
 import NephronLabCard from './NephronLabCard'
 import NeuronLabCard from './NeuronLabCard'
 import SkeletonLabCard from './SkeletonLabCard'
+import ValveLabCard from './ValveLabCard'
 
 /* ------------------------------------------------------------------ */
 /* Complete lesson bodies: Lab → Reading chapter → Check yourself.     */
@@ -3335,6 +3336,165 @@ export function AnaesthesiaLessonBody() {
           moves nothing, and remembers nothing — while the breathing and the blood
           pressure stay safe. The drugs make the promises; the monitor, and the
           anaesthetist watching it, keep them.
+        </Callout>
+      }
+    />
+  )
+}
+
+/* ------------------------- Valve replacement ------------------------- */
+
+export function ValveLessonBody() {
+  return (
+    <BodyShell
+      lab={<ValveLabCard />}
+      chapterTitle="One-Way Gates, Swapped"
+      chapter={
+        <>
+          <div className="prose-wiki mt-4 max-w-3xl">
+            <p>
+              The heart has four one-way gates, and each one does the same job in a
+              different place: open when blood must pass, shut when it must not fall
+              back. The <strong>aortic valve</strong> is the exit gate of the left
+              ventricle, between the ventricle and the aorta. With every heartbeat it
+              opens for a fraction of a second — the three thin <strong>cusps</strong>{' '}
+              swing apart and blood leaves for the body — then snaps shut as the
+              ventricle relaxes. The seal is elegant: the pressure of the blood
+              already in the aorta presses the cusps together, so the harder the
+              blood pushes back, the tighter the gate seals.
+            </p>
+            <p>
+              A valve fails in two opposite ways. In <strong>stenosis</strong> it
+              will not open: years of wear stiffen the cusps and crust them with
+              calcium until the gate barely parts, and the ventricle must push blood
+              through a keyhole. The pressure gradient across the valve climbs — 40
+              mmHg or more where a healthy valve shows almost none — and the
+              ventricle&rsquo;s muscle thickens to cope, the way any muscle thickens
+              against a heavier load. In <strong>regurgitation</strong> the valve
+              will not close: the cusps no longer meet, blood falls back into the
+              ventricle with every beat, and the chamber dilates to hold the extra
+              volume. Severe symptomatic aortic stenosis — breathlessness, chest
+              pain, fainting on exertion — is the classic reason a valve is
+              replaced: once symptoms appear, the valve does not heal itself.
+            </p>
+            <p>
+              There are two routes in. In <strong>SAVR</strong> — surgical aortic
+              valve replacement, the operation in the lab above — the chest is
+              opened, the heart–lung machine takes over the circulation, the aorta
+              is opened and the diseased cusps are cut out, and the new valve is
+              sewn into the annulus, the fibrous ring the cusps hung from. In{' '}
+              <strong>TAVR</strong> — transcatheter replacement — the new valve
+              travels on a catheter through the groin and is opened up <em>inside</em>{' '}
+              the old valve: the old cusps are pushed aside, not removed, and there
+              is no chest opening and no heart–lung machine. TAVR suits patients
+              for whom open surgery carries high risk; SAVR remains the standard
+              for younger, lower-risk patients, because its long-term record is
+              the longest we have.
+            </p>
+            <p>
+              The new valve itself is a trade-off, made with the patient, not for
+              them. A <strong>mechanical</strong> valve — two carbon discs, the one
+              in the lab — lasts for decades, but blood sees a foreign surface, so
+              the patient takes the blood thinner warfarin for life and may hear a
+              faint click with every beat. A <strong>tissue</strong> valve — pig
+              valve or cow pericardium shaped into cusps — needs no lifelong
+              thinner and sounds like nothing at all, but it wears out in roughly
+              ten to fifteen years, and a worn tissue valve means a second
+              procedure. Decades without a second operation, or a daily pill
+              forever: that is the real choice, and it turns on the patient&rsquo;s
+              age, their other conditions, and what they are willing to live with.
+            </p>
+          </div>
+          <div className="mt-6">
+            <SpecTable
+              head={['Valve', 'Sits between', 'Its job']}
+              rows={[
+                ['Aortic valve', 'Left ventricle → aorta', 'Lets blood out to the body; stops it falling back into the ventricle'],
+                ['Mitral valve', 'Left atrium → left ventricle', 'Lets the ventricle fill; stops blood washing back into the atrium'],
+                ['Pulmonary valve', 'Right ventricle → pulmonary artery', 'Lets blood out to the lungs; stops it falling back'],
+                ['Tricuspid valve', 'Right atrium → right ventricle', 'Lets the right ventricle fill; stops blood washing back into the atrium'],
+              ]}
+            />
+          </div>
+          <div className="mt-6">
+            <AnatomyFigure
+              src="/assets/refs/ref-aortic-valve-gray497.png"
+              alt="Gray's Anatomy plate 497: the three cusps of the aortic valve with the sinuses of Valsalva and the origin of the coronary arteries"
+              caption="Real anatomy reference — the three cusps of the aortic valve, drawn from dissection more than a century ago: the pockets that catch blood and seal shut, with the sinuses of Valsalva behind them and the coronary arteries leaving just above. Compare with the 3D explorer — the same three cusps, the same three-pointed star."
+              credit="Gray's Anatomy (1918), plate 497 · Public domain · via Wikimedia Commons"
+            />
+          </div>
+          <div className="mt-6">
+            <DefinitionBox term="Stenosis">
+              An abnormal narrowing of a passage. In a valve, cusps stiffened by wear
+              and calcium that can no longer open fully — the heart must push blood
+              through a keyhole, and the pressure gradient across the valve climbs.
+              Its opposite is regurgitation: a valve that can no longer close, so
+              blood leaks backwards through it.
+            </DefinitionBox>
+          </div>
+          <div className="mt-6">
+            <SpecTable
+              head={['Replacement', 'Lifespan', 'The trade-off']}
+              rows={[
+                ['Mechanical — two carbon discs', 'Decades', 'Lifelong warfarin (a blood thinner) and a faint click with every beat'],
+                ['Tissue — pig valve or cow pericardium', 'Roughly 10–15 years', 'No lifelong thinner, but it wears out — a worn tissue valve means a second procedure'],
+              ]}
+            />
+          </div>
+          <div className="mt-6">
+            <Callout kind="warning" title="Scope of this lesson">
+              This lesson explains how a valve replacement works as a concept. Whether
+              any person needs one — and whether the route is SAVR or TAVR, mechanical
+              or tissue — depends on their valve, symptoms, age, and overall condition,
+              and belongs to a cardiology and cardiac-surgery team, not a wiki.
+            </Callout>
+          </div>
+        </>
+      }
+      cards={[
+        { term: 'Stenosis', latin: 'stenosis', back: 'An abnormal narrowing of a passage. In a valve, cusps stiffened by wear and calcium that cannot open fully — the heart must push blood through a keyhole, and the pressure gradient across the valve climbs.' },
+        { term: 'Regurgitation', latin: 'regurgitatio', back: 'A valve that does not close properly, so blood leaks backwards through it. In the aortic valve, blood falls back into the left ventricle with every beat — the ventricle dilates to hold the extra volume.' },
+        { term: 'Prosthesis', latin: 'prosthesis', back: 'An artificial replacement for a body part. A valve prosthesis is a mechanical (carbon discs) or tissue (animal pericardium) valve sewn into the annulus where the diseased valve was removed.' },
+        { term: 'Annulus', latin: 'anulus fibrosus', back: 'The fibrous ring at the base of a valve — the frame the cusps hang from. In a valve replacement the surgeon sews the new valve to this ring, and measures it first to choose the size.' },
+      ]}
+      questions={[
+        {
+          q: 'Which valve sits between the left ventricle and the aorta?',
+          options: ['Mitral valve', 'Aortic valve', 'Tricuspid valve', 'Pulmonary valve'],
+          answer: 1,
+          why: 'The aortic valve is the exit gate of the left ventricle — it opens so blood can leave for the body, then seals so blood cannot fall back. The mitral valve is the ventricle’s entrance gate, from the left atrium.',
+        },
+        {
+          q: 'A stenotic aortic valve forces the left ventricle to…',
+          options: [
+            'Pump against a high pressure gradient, so its muscle thickens',
+            'Pump less blood with each beat, so it shrinks',
+            'Beat slower, so the gradient falls',
+            'Push blood backwards into the left atrium',
+          ],
+          answer: 0,
+          why: 'A stenotic valve barely opens, so the ventricle pushes blood through a keyhole against a gradient of 40 mmHg or more — and like any muscle against a heavier load, its wall thickens. Pushing blood back into the atrium is a mitral problem, not an aortic one.',
+        },
+        {
+          q: 'A patient chooses a mechanical valve over a tissue valve mainly because…',
+          options: [
+            'It never needs blood thinners',
+            'It lasts for decades — at the price of lifelong warfarin',
+            'It is sewn in without opening the chest',
+            'It grows with the patient',
+          ],
+          answer: 1,
+          why: 'A mechanical valve lasts for decades, but blood sees a foreign surface, so warfarin is taken for life. A tissue valve needs no lifelong thinner but wears out in roughly 10–15 years. The chest-opening question is SAVR versus TAVR, not mechanical versus tissue.',
+        },
+      ]}
+      closing={
+        <Callout kind="key">
+          A valve is a one-way gate: open when blood must pass, shut when it must not
+          fall back. Replacing one is not a repair of the old gate — it is a swap:
+          the diseased cusps come out, and a new gate, mechanical or tissue, is sewn
+          into the same ring. The engineering question is never whether the new gate
+          opens. It is whether it seals — and for how long.
         </Callout>
       }
     />

@@ -115,7 +115,7 @@ export const CURRICULUM: Subject[] = [
         title: 'Cardiac Surgery',
         lessons: [
           L('Coronary Bypass (CABG): Building the Detour', 'Interactive lab + reading', 12, 'available', '/lesson/coronary-bypass-cabg-building-the-detour'),
-          L('Valve Replacement: Swapping a One-Way Gate', 'Reading', 10),
+          L('Valve Replacement: Swapping a One-Way Gate', 'Interactive lab + reading', 10, 'available', '/lesson/valve-replacement-swapping-a-one-way-gate'),
         ],
       },
     ],
